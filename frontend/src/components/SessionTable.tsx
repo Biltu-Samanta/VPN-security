@@ -1,31 +1,39 @@
-"use client";
-
 import { SEVERITY_COLOR } from "@/lib/severity";
-import type { SortDirection, SortKey } from "@/lib/sessions";
 import type { VPNSession } from "@/lib/types";
 
-/** CRITICAL rows are tinted, not badged: the eye finds them scanning the column. */
+/** CRITICAL cards are tinted, not badged: the eye finds them scanning the list. */
 const ROW_TINT: Partial<Record<string, string>> = {
   CRITICAL: "rgba(255, 69, 58, 0.12)",
   HIGH: "rgba(255, 159, 10, 0.07)",
 };
 
-const COLUMNS: { key: SortKey | null; label: string; testId?: string }[] = [
-  { key: "risk", label: "Risk", testId: "sort-risk" },
-  { key: "peer", label: "Peers", testId: "sort-peer" },
-  { key: "version", label: "IKE", testId: "sort-version" },
-  { key: "cipher", label: "Encryption", testId: "sort-cipher" },
-  { key: null, label: "DH group" },
-  { key: null, label: "PFS" },
-  { key: null, label: "Traffic" },
-  { key: null, label: "Findings" },
+/** One line per measurement, so a card reads top to bottom instead of across. */
+const FIELDS: { label: string; field: string; read: (s: VPNSession) => string }[] = [
+  { label: "IKE", field: "ike_version", read: (s) => s.ike.version },
+  { label: "Encryption", field: "encryption", read: (s) => s.ike.encryption },
+  { label: "DH group", field: "dh_group", read: (s) => s.ike.dh_group },
+  { label: "PFS", field: "pfs_status", read: (s) => s.ike.pfs_status },
+  {
+    label: "Traffic",
+    field: "traffic_type",
+    read: (s) =>
+      s.traffic_prediction.model_version === "no-esp-observed"
+        ? "no ESP"
+        : `${s.traffic_prediction.predicted_type} ${Math.round(s.traffic_prediction.confidence * 100)}%`,
+  },
+  {
+    label: "Findings",
+    field: "finding_count",
+    read: (s) => String(s.security_assessment.findings.length),
+  },
 ];
 
+/**
+ * Sessions as stacked cards: each one states its peers and risk up top, then
+ * lists every measurement on its own line. Clicking a card opens the drilldown.
+ */
 export function SessionTable({
   sessions,
-  sort,
-  direction = "asc",
-  onSort,
   onSelect,
   selected,
   flagged,
@@ -33,10 +41,6 @@ export function SessionTable({
   sessions: VPNSession[];
   /** Session ids with runtime anomalies against them; they get a marker. */
   flagged?: Set<string>;
-  /** Omitted when the rows are in an order no column owns -- the live stream. */
-  sort?: SortKey;
-  direction?: SortDirection;
-  onSort?: (key: SortKey) => void;
   onSelect: (session: VPNSession) => void;
   selected?: string;
 }) {
@@ -49,120 +53,96 @@ export function SessionTable({
   }
 
   return (
-    <table className="w-full min-w-[54rem] border-collapse text-[length:var(--text-subhead)]">
-      <thead>
-        <tr className="border-b border-separator text-left text-label-secondary">
-          {COLUMNS.map(({ key, label, testId }) => (
-            <th
-              key={label}
-              scope="col"
-              aria-sort={
-                key && sort === key ? (direction === "asc" ? "ascending" : "descending") : undefined
-              }
-              className="py-2 pr-4 font-normal first:pl-3"
-            >
-              {key ? (
-                <button
-                  type="button"
-                  data-testid={testId}
-                  onClick={() => onSort?.(key)}
-                  className="inline-flex items-center gap-1 hover:text-label"
-                >
-                  {label}
-                  <span aria-hidden className={sort === key ? "text-accent" : "text-transparent"}>
-                    {direction === "asc" ? "↑" : "↓"}
-                  </span>
-                </button>
-              ) : (
-                label
-              )}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {sessions.map((session) => {
-          const { overall_severity: severity, risk_score, findings } = session.security_assessment;
-          const active = session.session_id === selected;
-          return (
-            <tr
-              key={session.session_id}
+    <ul className="flex flex-col gap-3">
+      {sessions.map((session) => {
+        const { overall_severity: severity, risk_score } = session.security_assessment;
+        const active = session.session_id === selected;
+        const attack = flagged?.has(session.session_id);
+        return (
+          <li key={session.session_id}>
+            <div
               data-testid="session-row"
               data-id={session.session_id}
               data-severity={severity}
-              onClick={() => onSelect(session)}
+              role="button"
               tabIndex={0}
-              onKeyDown={(e) => e.key === "Enter" && onSelect(session)}
-              style={{ background: ROW_TINT[severity] }}
-              className={`cursor-pointer border-b border-separator/60 transition-colors hover:brightness-125 ${
-                active ? "shadow-[inset_0_0_0_1px_var(--accent)]" : ""
+              aria-label={`Session ${session.session_id}, ${severity}, risk ${risk_score}`}
+              onClick={() => onSelect(session)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelect(session);
+                }
+              }}
+              style={{
+                background: ROW_TINT[severity]
+                  ? `linear-gradient(${ROW_TINT[severity]}, ${ROW_TINT[severity]}), var(--ink-canvas)`
+                  : "var(--ink-canvas)",
+              }}
+              className={`cursor-pointer rounded-xl border border-ink-label/15 p-4 text-ink-label transition-colors hover:border-ink-label/35 ${
+                active ? "shadow-[inset_0_0_0_1px_var(--ink-label)]" : ""
               }`}
             >
-              <td className="relative py-2.5 pl-3 pr-4">
-                <span
-                  aria-hidden
-                  className="absolute inset-y-0 left-0 w-[2px]"
-                  style={{ background: SEVERITY_COLOR[severity] }}
-                />
-                <span className="tabular font-medium" data-field="risk_score">
-                  {risk_score}
-                </span>
-                <span className="ml-2 text-label-tertiary">{severity}</span>
-              </td>
-              <td className="whitespace-nowrap py-2.5 pr-4">
-                <span className="mono" data-field="initiator_ip">
-                  {session.initiator_ip || "—"}
-                </span>
-                <span aria-hidden className="mx-1.5 text-label-tertiary">
-                  →
-                </span>
-                <span className="mono" data-field="responder_ip">
-                  {session.responder_ip || "—"}
-                </span>
-              </td>
-              <td className="whitespace-nowrap py-2.5 pr-4" data-field="ike_version">
-                {session.ike.version}
-                {flagged?.has(session.session_id) && (
-                  <span
-                    data-testid="anomaly-flag"
-                    title="Runtime anomaly raised against this session"
-                    className="ml-1.5 rounded bg-[color-mix(in_srgb,var(--severity-critical)_20%,transparent)] px-1 text-[length:var(--text-caption)] text-critical"
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p
+                    title={session.session_id}
+                    className="mono truncate text-[length:var(--text-caption)] text-ink-label-dim"
                   >
-                    attack
-                  </span>
-                )}
-                {session.ike.aggressive_mode && (
-                  <span className="ml-1.5 text-critical">Aggressive</span>
-                )}
-              </td>
-              <td className="mono whitespace-nowrap py-2.5 pr-4" data-field="encryption">
-                {session.ike.encryption}
-              </td>
-              <td className="mono whitespace-nowrap py-2.5 pr-4" data-field="dh_group">
-                {session.ike.dh_group}
-              </td>
-              <td className="py-2.5 pr-4 text-label-secondary" data-field="pfs_status">
-                {session.ike.pfs_status}
-              </td>
-              <td className="py-2.5 pr-4" data-field="traffic_type">
-                {session.traffic_prediction.model_version === "no-esp-observed" ? (
-                  <span className="text-label-tertiary">no ESP</span>
-                ) : (
-                  <>
-                    {session.traffic_prediction.predicted_type}
-                    <span className="ml-1.5 tabular text-label-tertiary">
-                      {Math.round(session.traffic_prediction.confidence * 100)}%
+                    {session.session_id}
+                  </p>
+                  <p className="mono mt-1 truncate text-[length:var(--text-subhead)]">
+                    <span data-field="initiator_ip">{session.initiator_ip || "—"}</span>
+                    <span aria-hidden className="mx-1.5 text-ink-label-dim">
+                      →
                     </span>
-                  </>
-                )}
-              </td>
-              <td className="tabular py-2.5 pr-4 text-label-secondary" data-field="finding_count">
-                {findings.length}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+                    <span data-field="responder_ip">{session.responder_ip || "—"}</span>
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {attack && (
+                    <span
+                      data-testid="anomaly-flag"
+                      title="Runtime anomaly raised against this session"
+                      className="rounded bg-[color-mix(in_srgb,var(--severity-critical)_20%,transparent)] px-1.5 py-0.5 text-[length:var(--text-caption)] text-critical"
+                    >
+                      attack
+                    </span>
+                  )}
+                  {session.ike.aggressive_mode && (
+                    <span className="rounded bg-[color-mix(in_srgb,var(--severity-critical)_20%,transparent)] px-1.5 py-0.5 text-[length:var(--text-caption)] text-critical">
+                      Aggressive
+                    </span>
+                  )}
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[length:var(--text-caption)] font-medium uppercase tracking-wide text-chip-ink"
+                    style={{ background: SEVERITY_COLOR[severity] }}
+                  >
+                    {severity}
+                  </span>
+                  <span
+                    data-field="risk_score"
+                    className="tabular text-[length:var(--text-title-3)] font-semibold leading-none"
+                  >
+                    {risk_score}
+                  </span>
+                </div>
+              </div>
+
+              <dl className="mt-3 grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1 border-t border-ink-label/15 pt-3 text-[length:var(--text-footnote)]">
+                {FIELDS.map(({ label, field, read }) => (
+                  <div key={field} className="contents">
+                    <dt className="text-ink-label-dim">{label}</dt>
+                    <dd className="mono break-words" data-field={field}>
+                      {read(session)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

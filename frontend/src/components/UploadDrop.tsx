@@ -1,6 +1,5 @@
-"use client";
 
-import { useRouter } from "next/navigation";
+import { useAppRouter as useRouter } from "@/lib/nav";
 import { useRef, useState } from "react";
 import { ingest } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
@@ -33,7 +32,7 @@ export function UploadDrop() {
   const busy = state.kind === "uploading";
 
   return (
-    <div className="max-w-[62ch]">
+    <div className="mx-auto max-w-[62ch]">
       <div
         data-testid="pcap-drop"
         onDragOver={(e) => {
@@ -54,16 +53,12 @@ export function UploadDrop() {
         <p className="text-[length:var(--text-title-3)] font-semibold tracking-tight">
           Drop a capture here
         </p>
-        <p className="mx-auto mt-2 max-w-[40ch] text-[length:var(--text-subhead)] text-label-secondary">
-          A pcap or pcapng containing the IKE negotiation on UDP 500 or 4500. ESP payloads stay
-          encrypted — nothing is decrypted, only measured.
-        </p>
 
         <button
           type="button"
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          className="mt-6 rounded-lg bg-accent px-4 py-2 text-[length:var(--text-subhead)] font-medium text-white transition-colors hover:bg-[var(--accent-pressed)] disabled:opacity-40"
+          className="mt-6 rounded-lg bg-accent px-4 py-2 text-[length:var(--text-subhead)] font-medium text-on-accent transition-colors hover:bg-[var(--accent-pressed)] disabled:opacity-40"
         >
           {busy ? "Analysing" : "Choose a capture"}
         </button>

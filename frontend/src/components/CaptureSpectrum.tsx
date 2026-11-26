@@ -1,4 +1,3 @@
-"use client";
 
 import { SEVERITY_COLOR } from "@/lib/severity";
 import { sortSessions } from "@/lib/sessions";

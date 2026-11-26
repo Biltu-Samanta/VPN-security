@@ -1,15 +1,14 @@
-"use client";
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { riskHistogram } from "@/lib/charts";
 import type { VPNSession } from "@/lib/types";
 import { cellClass, ChartFrame } from "./ChartFrame";
 
-const AXIS = { stroke: "#636366", fontSize: 11 };
+const AXIS = { stroke: "var(--label-tertiary)", fontSize: 11 };
 
 const TOOLTIP = {
-  background: "#2c2c2e",
-  border: "1px solid #38383a",
+  background: "var(--surface-raised)",
+  border: "1px solid var(--separator)",
   borderRadius: 8,
   fontSize: 12,
 };
@@ -48,13 +47,13 @@ export function RiskHistogram({ sessions }: { sessions: VPNSession[] }) {
     >
       <ResponsiveContainer width="100%" height={220}>
         <BarChart data={bins} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>
-          <CartesianGrid stroke="#2c2c2e" vertical={false} />
+          <CartesianGrid stroke="var(--surface-raised)" vertical={false} />
           <XAxis dataKey="band" tickLine={false} axisLine={false} tick={AXIS} />
           <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={AXIS} />
           <Tooltip
-            cursor={{ fill: "#2c2c2e" }}
+            cursor={{ fill: "var(--surface-raised)" }}
             contentStyle={TOOLTIP}
-            labelStyle={{ color: "#f5f5f7" }}
+            labelStyle={{ color: "var(--accent)" }}
             formatter={(value) => [`${value ?? 0}`, "sessions"]}
           />
           <Bar dataKey="count" fill="var(--ramp-3)" radius={[4, 4, 0, 0]} />

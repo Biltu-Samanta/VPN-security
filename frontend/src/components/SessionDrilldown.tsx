@@ -1,4 +1,3 @@
-"use client";
 
 import { AnomalyList } from "@/components/AnomalyList";
 import { SEVERITY_COLOR } from "@/lib/severity";
@@ -64,7 +63,7 @@ export function SessionDrilldown({
     <aside
       data-testid="session-drilldown"
       aria-label={`Session ${session.session_id}`}
-      className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-surface md:static md:inset-auto md:z-auto md:h-full md:w-[420px] md:shrink-0 md:border-l md:border-separator"
+      className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-surface md:static md:inset-auto md:z-auto md:w-full md:shrink-0 md:border-t md:border-separator"
     >
       <header className="sticky top-0 flex items-start justify-between gap-3 border-b border-separator bg-surface px-5 py-4">
         <div className="min-w-0">
@@ -197,7 +196,7 @@ export function SessionDrilldown({
                 {finding.remediation && (
                   <pre
                     data-testid="config-diff"
-                    className="mono mt-2 overflow-x-auto rounded-lg bg-ground p-3 text-[length:var(--text-caption)] leading-relaxed text-label"
+                    className="mono mt-2 overflow-x-auto rounded-lg bg-ink-canvas p-3 text-[length:var(--text-caption)] leading-relaxed text-ink-label"
                   >
                     {finding.remediation}
                   </pre>

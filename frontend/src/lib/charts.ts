@@ -30,11 +30,11 @@ export const TRAFFIC_COLOR: Record<TrafficType, string> = {
 };
 
 export const SEVERITY_HEX: Record<Severity, string> = {
-  CRITICAL: "#FF453A",
-  HIGH: "#FF9F0A",
-  MEDIUM: "#FFD60A",
-  LOW: "#30D158",
-  SAFE: "#48484A",
+  CRITICAL: "#e5483b",
+  HIGH: "#f08a24",
+  MEDIUM: "#d4c21a",
+  LOW: "#3fae5a",
+  SAFE: "#c9c8bd",
 };
 
 /** Risk scores bucketed into ten bands, so the histogram has stable bins. */

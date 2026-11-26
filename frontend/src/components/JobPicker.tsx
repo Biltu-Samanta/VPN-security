@@ -1,4 +1,3 @@
-"use client";
 
 import { jobLabel, useJobs } from "@/lib/jobs";
 

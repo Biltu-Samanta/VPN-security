@@ -1,0 +1,279 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * ShyldX — "instrument panel" design system.
+ * A warm stone dashboard set inside a charcoal bezel, white pill controls,
+ * a single electric-lime signal colour, and charcoal for primary actions.
+ * Severity keeps its own five hues; nothing else competes with them.
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--on-accent);
+  --color-destructive: var(--severity-critical);
+  --color-destructive-foreground: var(--on-accent);
+  --color-border: var(--separator);
+  --color-input: var(--separator);
+  --color-ring: var(--accent);
+
+  /* ShyldX console tokens */
+  --color-ground: var(--ground);
+  --color-bezel: var(--bezel);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-control: var(--surface-control);
+  --color-separator: var(--separator);
+  --color-label: var(--label);
+  --color-label-secondary: var(--label-secondary);
+  --color-label-tertiary: var(--label-tertiary);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-pill: var(--pill);
+  --color-critical: var(--severity-critical);
+  --color-high: var(--severity-high);
+  --color-medium: var(--severity-medium);
+  --color-low: var(--severity-low);
+  --color-safe: var(--severity-safe);
+  --color-chip-ink: var(--chip-ink);
+  --color-graph-canvas: var(--graph-canvas);
+  --color-graph-label: var(--graph-label);
+  --color-ink-canvas: var(--ink-canvas);
+  --color-ink-label: var(--ink-label);
+  --color-ink-label-dim: var(--ink-label-dim);
+
+  --font-sans: "Geist", -apple-system, system-ui, sans-serif;
+  --font-display: "Geist", -apple-system, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:root {
+  --radius: 1rem;
+
+  --bezel: oklch(0.985 0 0);
+  --bezel-edge: oklch(0.985 0 0);
+  --ground: oklch(0.972 0 0);
+  --surface: oklch(1 0 0);
+  --surface-raised: oklch(0.965 0 0);
+  --surface-control: oklch(0.92 0 0);
+  --separator: oklch(0.9 0 0);
+  --pill: oklch(1 0 0);
+
+  /* Black panels: the peer graph canvas and the remediation text block. */
+  --ink-canvas: oklch(0.09 0 0);
+  --ink-label: oklch(0.82 0 0);
+  --ink-label-dim: oklch(0.55 0 0);
+  --graph-canvas: var(--ink-canvas);
+  --graph-label: var(--ink-label);
+
+  --label: oklch(0.2 0 0);
+  --label-secondary: oklch(0.45 0 0);
+  --label-tertiary: oklch(0.6 0 0);
+
+  --accent: oklch(0.2 0 0);
+  --accent-pressed: oklch(0.3 0 0);
+  --on-accent: oklch(0.99 0 0);
+  --signal: oklch(0.62 0.19 255);
+  --signal-ink: oklch(0.99 0 0);
+
+  --severity-critical: oklch(0.6 0.2 28);
+  --severity-high: oklch(0.7 0.16 55);
+  --severity-medium: oklch(0.78 0.15 100);
+  --severity-low: oklch(0.66 0.15 148);
+  /* Safe is a real green, not a grey: a clean session should read as calm. */
+  --severity-safe: oklch(0.66 0.17 152);
+  /* Ink for text sitting on a solid severity pill — the hues are mid-bright. */
+  --chip-ink: oklch(0.15 0 0);
+
+  --traffic-voip: #3987e5;
+  --traffic-video: #d95926;
+  --traffic-web: #199e70;
+  --traffic-email: #c98500;
+  --traffic-icmp: #d55181;
+  --traffic-chat: #008300;
+  --traffic-other: #9085e9;
+
+  --ramp-1: #2b2c28;
+  --ramp-2: #4b4c46;
+  --ramp-3: #6d6e66;
+  --ramp-4: #9a9b90;
+  --ramp-5: #c6c7bb;
+
+  --background: var(--ground);
+  --foreground: var(--label);
+  --card: var(--surface);
+  --card-foreground: var(--label);
+  --popover: var(--pill);
+  --popover-foreground: var(--label);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--label);
+  --muted: var(--surface-raised);
+  --muted-foreground: var(--label-secondary);
+
+  --shadow-pill: 0 0 0 1px var(--separator), 0 1px 2px oklch(0 0 0 / 0.04);
+  --shadow-card: 0 0 0 1px var(--separator), 0 1px 2px oklch(0 0 0 / 0.04);
+  --shadow-bezel: none;
+
+  --toolbar-height: 64px;
+  --mobile-bar: 0px;
+  --sidebar-width: 0px;
+
+  --text-large-title: 2.25rem;
+  --text-title-1: 1.75rem;
+  --text-title-3: 1.25rem;
+  --text-headline: 1.0625rem;
+  --text-body: 1rem;
+  --text-subhead: 0.9375rem;
+  --text-footnote: 0.8125rem;
+  --text-caption: 0.75rem;
+}
+
+.dark {
+  --bezel: oklch(0.17 0 0);
+  --bezel-edge: oklch(0.17 0 0);
+  --ground: oklch(0.13 0 0);
+  --surface: oklch(0.19 0 0);
+  --surface-raised: oklch(0.23 0 0);
+  --surface-control: oklch(0.3 0 0);
+  --separator: oklch(0.28 0 0);
+  --pill: oklch(0.21 0 0);
+  --ink-canvas: oklch(0.05 0 0);
+  --label: oklch(0.96 0 0);
+  --label-secondary: oklch(0.72 0 0);
+  --label-tertiary: oklch(0.55 0 0);
+  --accent: oklch(0.96 0 0);
+  --accent-pressed: oklch(0.85 0 0);
+  --on-accent: oklch(0.15 0 0);
+  --signal: oklch(0.7 0.17 255);
+  --signal-ink: oklch(0.13 0 0);
+  --severity-safe: oklch(0.72 0.17 152);
+  --ramp-1: #f2f2f2; --ramp-2: #c4c4c4; --ramp-3: #8f8f8f; --ramp-4: #5e5e5e; --ramp-5: #3a3a3a;
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-separator);
+  }
+  html {
+    background: var(--ground);
+  }
+  body {
+    color: var(--label);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+.h-page {
+  height: calc(100dvh - 9rem);
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+/* The charcoal device frame the whole console sits in. */
+@utility bezel {
+  background: var(--bezel);
+  box-shadow: var(--shadow-bezel);
+}
+
+/* Inner stone panel, with the faint signal hairline across its timeline. */
+@utility panel {
+  background: var(--ground);
+}
+
+@utility pill {
+  background: var(--pill);
+  box-shadow: var(--shadow-pill);
+  border-radius: 9999px;
+}
+
+@utility pill-dark {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 9999px;
+}
+
+@utility node-signal {
+  background: var(--signal);
+  color: var(--signal-ink);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--signal) 18%, transparent);
+  border-radius: 9999px;
+}
+
+@utility timeline-rail {
+  background: var(--separator);
+  height: 1px;
+}
+
+@keyframes slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+@keyframes pulse-signal {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--signal) 50%, transparent); }
+  50% { box-shadow: 0 0 0 8px transparent; }
+}
+@utility animate-signal {
+  animation: pulse-signal 2.2s ease-in-out infinite;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+::selection {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: var(--surface-control);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

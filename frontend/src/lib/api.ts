@@ -1,5 +1,5 @@
 /**
- * Typed client for the VaultScope backend (product spec Section 11).
+ * Typed client for the ShyldX backend (product spec Section 11).
  *
  * Base URL comes from NEXT_PUBLIC_API_BASE so the same static bundle can be
  * served against a local uvicorn, the nginx container, or a hosted backend.
@@ -19,7 +19,7 @@ import type {
   VPNSession,
 } from "./types";
 
-export const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000").replace(
+export const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? "http://127.0.0.1:8001").replace(
   /\/$/,
   "",
 );

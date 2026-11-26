@@ -1,4 +1,3 @@
-"use client";
 
 import { useEffect, useState } from "react";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -76,8 +75,8 @@ export function FeatureImportance() {
               />
               <Tooltip
                 contentStyle={{
-                  background: "#2c2c2e",
-                  border: "1px solid #38383a",
+                  background: "var(--surface-raised)",
+                  border: "1px solid var(--separator)",
                   borderRadius: 8,
                   fontSize: 12,
                 }}
@@ -87,7 +86,7 @@ export function FeatureImportance() {
                 {rows.map((r) => (
                   <Cell
                     key={r.feature}
-                    fill={top.some((t) => t.feature === r.feature) ? "#4c72b0" : "#48484a"}
+                    fill={top.some((t) => t.feature === r.feature) ? "var(--accent)" : "var(--surface-control)"}
                   />
                 ))}
               </Bar>

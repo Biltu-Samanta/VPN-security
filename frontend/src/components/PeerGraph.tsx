@@ -1,4 +1,3 @@
-"use client";
 
 import * as d3 from "d3";
 import { useEffect, useRef } from "react";
@@ -50,7 +49,7 @@ export function PeerGraph({
       .data(simEdges)
       .join("line")
       .attr("stroke", (d) => SEVERITY_HEX[d.severity])
-      .attr("stroke-opacity", 0.5)
+      .attr("stroke-opacity", 0.7)
       .attr("stroke-width", 2);
 
     const edgeHits = svg
@@ -78,7 +77,7 @@ export function PeerGraph({
       // A literal hex, not a var(): the value is read back in the e2e specs.
       .attr("fill", (d) => SEVERITY_HEX[d.severity])
       .attr("r", (d) => 7 + Math.min(9, d.sessions * 1.6))
-      .attr("stroke", "#1c1c1e")
+      .attr("stroke", "var(--graph-canvas)")
       .attr("stroke-width", 2)
       .style("cursor", "pointer")
       .on("click", (_event, d) => onSelectPeer(d.id));
@@ -93,7 +92,7 @@ export function PeerGraph({
       .data(simNodes)
       .join("text")
       .text((d) => d.id)
-      .attr("fill", "#98989d")
+      .attr("fill", "var(--graph-label)")
       .attr("font-size", 11)
       .attr("font-family", "ui-monospace, 'SF Mono', Menlo, monospace")
       .attr("text-anchor", "middle")

@@ -1,6 +1,6 @@
-"use client";
 
-import { useRouter } from "next/navigation";
+import { Trash2 } from "lucide-react";
+import { useAppRouter as useRouter } from "@/lib/nav";
 import { useState } from "react";
 import { OperatorToken } from "@/components/OperatorToken";
 import { ApiError, deleteJob } from "@/lib/api";
@@ -110,10 +110,11 @@ export function RecentCaptures() {
               <button
                 type="button"
                 aria-label={`Delete ${job.capture_file ?? job.job_id}`}
+                title={`Delete ${job.capture_file ?? job.job_id}`}
                 onClick={() => setConfirming(job.job_id)}
-                className="rounded-md px-2 py-1 text-[length:var(--text-caption)] text-label-tertiary hover:bg-surface-raised hover:text-critical"
+                className="grid h-8 w-8 place-items-center rounded-md text-label-tertiary transition-colors hover:bg-surface-raised hover:text-critical"
               >
-                Delete
+                <Trash2 className="h-4 w-4" strokeWidth={1.75} />
               </button>
             )}
           </li>

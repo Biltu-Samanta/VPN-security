@@ -1,4 +1,3 @@
-"use client";
 
 import { captureUrl } from "@/lib/api";
 import { SEVERITY_COLOR } from "@/lib/severity";

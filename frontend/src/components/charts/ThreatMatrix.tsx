@@ -1,4 +1,3 @@
-"use client";
 
 import { IMPACT, LIKELIHOOD, rampStep, threatMatrix } from "@/lib/charts";
 import type { VPNSession } from "@/lib/types";
@@ -67,7 +66,7 @@ export function ThreatMatrix({ sessions }: { sessions: VPNSession[] }) {
                 >
                   <span
                     className={`tabular text-[length:var(--text-title-3)] font-semibold ${
-                      count === 0 ? "text-label-tertiary" : "text-white"
+                      count === 0 ? "text-label-tertiary" : "text-on-accent"
                     }`}
                   >
                     {count}

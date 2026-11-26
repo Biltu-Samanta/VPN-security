@@ -1,4 +1,3 @@
-"use client";
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { TRAFFIC_COLOR, trafficMix } from "@/lib/charts";
@@ -82,8 +81,8 @@ export function TrafficMix({ sessions }: { sessions: VPNSession[] }) {
               </Pie>
               <Tooltip
                 contentStyle={{
-                  background: "#2c2c2e",
-                  border: "1px solid #38383a",
+                  background: "var(--surface-raised)",
+                  border: "1px solid var(--separator)",
                   borderRadius: 8,
                   fontSize: 12,
                 }}
