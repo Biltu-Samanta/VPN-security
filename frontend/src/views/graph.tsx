@@ -1,4 +1,3 @@
-
 import { useAppRouter as useRouter } from "@/lib/nav";
 import { useCallback, useMemo } from "react";
 import { JobPicker } from "@/components/JobPicker";
@@ -56,7 +55,10 @@ export default function GraphPage() {
             </p>
           )}
           {error && (
-            <p role="alert" className="p-16 text-center text-[length:var(--text-subhead)] text-critical">
+            <p
+              role="alert"
+              className="p-16 text-center text-[length:var(--text-subhead)] text-critical"
+            >
               Endpoints could not be loaded. {error}
             </p>
           )}

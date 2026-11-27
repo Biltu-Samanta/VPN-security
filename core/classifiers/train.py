@@ -18,21 +18,48 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from .dataset import load_table, rows_to_matrix
+from core.flow.features import MODEL_FEATURE_NAMES
+
+from .dataset import load_table_with_groups, rows_to_matrix
 from .traffic import TrafficClassifier
 
 MODELS_DIR = Path(__file__).resolve().parent.parent.parent / "models"
 
 
-def _split(x, y, *, seed=0):
-    """Stratified 70 / 15 / 15 train / val / test."""
+def _split(x, y, *, groups=None, seed=0):
+    """Stratified 70 / 15 / 15 train / val / test, grouped by source capture
+    when ``groups`` is provided so windows from one capture never leak across
+    splits."""
     from sklearn.model_selection import train_test_split
 
-    x_tr, x_tmp, y_tr, y_tmp = train_test_split(x, y, test_size=0.30, random_state=seed, stratify=y)
-    x_val, x_te, y_val, y_te = train_test_split(
-        x_tmp, y_tmp, test_size=0.50, random_state=seed, stratify=y_tmp
+    if groups is None or len(set(groups)) == len(groups):
+        x_tr, x_tmp, y_tr, y_tmp = train_test_split(
+            x, y, test_size=0.30, random_state=seed, stratify=y
+        )
+        x_val, x_te, y_val, y_te = train_test_split(
+            x_tmp, y_tmp, test_size=0.50, random_state=seed, stratify=y_tmp
+        )
+        return (x_tr, y_tr), (x_val, y_val), (x_te, y_te)
+
+    group_label: dict[str, str] = {}
+    for g, label in zip(groups, y, strict=True):
+        group_label.setdefault(g, label)
+    unique_groups = sorted(group_label)
+    g_labels = [group_label[g] for g in unique_groups]
+    g_tr, g_tmp, _, gl_tmp = train_test_split(
+        unique_groups, g_labels, test_size=0.30, random_state=seed, stratify=g_labels
     )
-    return (x_tr, y_tr), (x_val, y_val), (x_te, y_te)
+    g_val, g_te, _, _ = train_test_split(
+        g_tmp, gl_tmp, test_size=0.50, random_state=seed, stratify=gl_tmp
+    )
+    s_tr, s_val, s_te = set(g_tr), set(g_val), set(g_te)
+
+    def _pick(keep: set[str]):
+        px = [xi for xi, gi in zip(x, groups, strict=True) if gi in keep]
+        py = [yi for yi, gi in zip(y, groups, strict=True) if gi in keep]
+        return px, py
+
+    return _pick(s_tr), _pick(s_val), _pick(s_te)
 
 
 def _write_feature_importance_png(clf: TrafficClassifier, path: Path) -> None:
@@ -58,18 +85,28 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--synthetic", action="store_true", help="force the bootstrap flow set")
     ap.add_argument("--n", type=int, default=180, help="synthetic flows per class")
+    ap.add_argument(
+        "--window-sec",
+        type=float,
+        default=5.0,
+        help="slice flows into fixed N-second windows (0 disables windowing)",
+    )
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path, default=MODELS_DIR)
     args = ap.parse_args(argv)
 
     from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
-    x, y, source = load_table(
-        synthetic=True if args.synthetic else None, n_per_class=args.n, seed=args.seed
+    window_sec = args.window_sec if args.window_sec > 0 else None
+    x, y, groups, source = load_table_with_groups(
+        synthetic=True if args.synthetic else None,
+        n_per_class=args.n,
+        seed=args.seed,
+        window_sec=window_sec,
     )
     print(f"training table: {len(x)} rows from {source}; classes={sorted(set(y))}")
 
-    (x_tr, y_tr), (x_val, y_val), (x_te, y_te) = _split(x, y, seed=args.seed)
+    (x_tr, y_tr), (x_val, y_val), (x_te, y_te) = _split(x, y, groups=groups, seed=args.seed)
     version = f"{source}-{dt.date.today().isoformat()}"
     clf = TrafficClassifier.train(
         x_tr,
@@ -79,6 +116,8 @@ def main(argv: list[str] | None = None) -> int:
         model_version=version,
         eval_x=x_val,
         eval_y=y_val,
+        feature_names=MODEL_FEATURE_NAMES,
+        calibrate=True,
     )
     print(f"selected {clf.algo.upper()}  (val macro-F1 {clf.metrics['selection_macro_f1']})")
     # Baseline for per-prediction explanations (TrafficClassifier.explain).

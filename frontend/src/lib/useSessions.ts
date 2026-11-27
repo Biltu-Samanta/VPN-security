@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { listEvents, listSessions } from "./api";
 import { useJobs } from "./jobs";

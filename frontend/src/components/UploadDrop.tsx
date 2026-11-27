@@ -1,13 +1,10 @@
-
 import { useAppRouter as useRouter } from "@/lib/nav";
 import { useRef, useState } from "react";
 import { ingest } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
 
 type State =
-  | { kind: "idle" }
-  | { kind: "uploading"; name: string }
-  | { kind: "failed"; why: string };
+  { kind: "idle" } | { kind: "uploading"; name: string } | { kind: "failed"; why: string };
 
 /** P4-T2: drop a pcap, watch it analyse, land on the sessions it produced. */
 export function UploadDrop() {
@@ -47,7 +44,9 @@ export function UploadDrop() {
           if (file) void analyse(file);
         }}
         className={`rounded-2xl border border-dashed p-6 text-center transition-colors md:p-12 ${
-          over ? "border-accent bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]" : "border-separator bg-surface"
+          over
+            ? "border-accent bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]"
+            : "border-separator bg-surface"
         }`}
       >
         <p className="text-[length:var(--text-title-3)] font-semibold tracking-tight">

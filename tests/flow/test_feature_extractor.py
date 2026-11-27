@@ -9,7 +9,14 @@ from __future__ import annotations
 import _synth as S
 import pytest
 
-from core.flow import FEATURE_NAMES, extract_features, extract_features_by_flow, feature_vector
+from core.flow import (
+    FEATURE_NAMES,
+    MODEL_FEATURE_NAMES,
+    extract_features,
+    extract_features_by_flow,
+    feature_vector,
+    windowed_feature_vectors,
+)
 from core.flow.features import Packet
 from core.models import FlowFeatures
 
@@ -152,3 +159,19 @@ def test_capture_with_no_esp_yields_zero_vector(tmp_path):
     )
     fv = extract_features(path)
     assert fv["pkt_total"] == 0.0
+
+
+def test_model_feature_names_exclude_duration_and_packet_total():
+    assert "flow_duration_sec" not in MODEL_FEATURE_NAMES
+    assert "pkt_total" not in MODEL_FEATURE_NAMES
+    assert set(MODEL_FEATURE_NAMES).issubset(set(FEATURE_NAMES))
+
+
+def test_windowed_feature_vectors_slice_long_flow():
+    pkts = S.synth_flow("video", seconds=18, seed=11)
+    windows = windowed_feature_vectors(pkts, window_sec=5.0, min_packets=5)
+    assert len(windows) >= 3
+    assert all(w["flow_duration_sec"] <= 5.01 for w in windows)
+    assert windowed_feature_vectors([]) == []
+    with pytest.raises(ValueError):
+        windowed_feature_vectors(pkts, window_sec=0)

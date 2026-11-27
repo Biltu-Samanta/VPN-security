@@ -3,7 +3,7 @@
   "traffic_class": "Video",
   "substitution": false,
   "generator": "ffmpeg -- ffmpeg streaming a generated test pattern over RTP",
-  "duration_sec": 30,
+  "duration_sec": 25,
   "config": {
     "version": "IKEv2",
     "mode": "transport",
@@ -19,6 +19,6 @@
     "IKE observed on UDP 4500: Docker's NAT triggers NAT-T. An artifact of the harness, not of the configuration under test.",
     "Lab-clean capture: no cross-traffic, so real-world classifier accuracy will be lower."
   ],
-  "captured_at": "2026-09-06T02:45:07.644938+00:00",
-  "testbed_commit": "2ab61dc"
+  "captured_at": "2026-11-27T06:30:20.708132+00:00",
+  "testbed_commit": "5c77548"
 }

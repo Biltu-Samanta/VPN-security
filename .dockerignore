@@ -5,8 +5,12 @@ __pycache__
 .pytest_cache
 .ruff_cache
 frontend/node_modules
-frontend/.next
-frontend/out
+frontend/.output
+frontend/.nitro
+frontend/.vinxi
+frontend/.tanstack
+frontend/dist
+frontend/.env*.local
 tests
 data/pcaps
 data/labels

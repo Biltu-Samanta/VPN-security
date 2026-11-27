@@ -1,4 +1,3 @@
-
 import { jobLabel, useJobs } from "@/lib/jobs";
 
 /** Which capture every view is looking at. Lives in the toolbar of each job-scoped view. */

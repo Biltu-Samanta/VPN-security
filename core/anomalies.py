@@ -232,6 +232,68 @@ def detect_rekey_storm(sessions: list[VPNSession]) -> list[AnomalyEvent]:
     return events
 
 
+def detect_exfil_spike(sessions: list[VPNSession]) -> list[AnomalyEvent]:
+    """Sudden outbound-heavy surge in an otherwise steady encrypted tunnel."""
+    import statistics
+
+    events: list[AnomalyEvent] = []
+    for s in sessions:
+        tl = s.traffic_prediction.timeline
+        if len(tl) < 4:
+            continue
+        baseline = statistics.median(w.rate_pps for w in tl)
+        surge_bar = max(30.0, 5.0 * baseline)
+        spikes = [
+            w for w in tl if w.pkt_total >= 25 and w.rate_pps >= surge_bar and w.dir_ratio >= 3.0
+        ]
+        if spikes:
+            peak = max(spikes, key=lambda w: w.rate_pps)
+            events.append(
+                _event(
+                    s.session_id,
+                    "EXFILTRATION_SPIKE",
+                    "HIGH",
+                    f"Outbound ESP surge at +{peak.offset_sec:.0f}s "
+                    f"({peak.rate_pps:.1f} pkt/s vs {baseline:.1f} median, "
+                    f"up/down {peak.dir_ratio:.1f}x) on {s.initiator_ip}->{s.responder_ip}",
+                    evidence_pkts=s.packet_refs,
+                    timestamp=s.timestamp,
+                )
+            )
+    return events
+
+
+def detect_c2_beaconing(sessions: list[VPNSession]) -> list[AnomalyEvent]:
+    """Periodic low-volume heartbeats separated by regular idle gaps inside ESP."""
+    import statistics
+
+    events: list[AnomalyEvent] = []
+    for s in sessions:
+        tl = s.traffic_prediction.timeline
+        if len(tl) < 6:
+            continue
+        pulses = [w.offset_sec for w in tl if 1 <= w.pkt_total <= 25 and w.rate_pps <= 5.0]
+        if len(pulses) < 4:
+            continue
+        gaps = [pulses[i] - pulses[i - 1] for i in range(1, len(pulses))]
+        if min(gaps) < 10.0 or max(gaps) > 120.0:
+            continue
+        mean_gap = statistics.fmean(gaps)
+        if mean_gap > 0 and (statistics.pstdev(gaps) / mean_gap) <= 0.20:
+            events.append(
+                _event(
+                    s.session_id,
+                    "C2_BEACONING",
+                    "HIGH",
+                    f"{len(pulses)} low-rate periodic ESP pulses every ~{mean_gap:.0f}s "
+                    f"on {s.initiator_ip}->{s.responder_ip} -- possible C2 beaconing",
+                    evidence_pkts=s.packet_refs,
+                    timestamp=s.timestamp,
+                )
+            )
+    return events
+
+
 DETECTORS = (
     detect_aggressive_mode_probe,
     detect_transform_bruteforce,
@@ -239,6 +301,8 @@ DETECTORS = (
     detect_downgrade,
     detect_nat_t_unexpected,
     detect_rekey_storm,
+    detect_exfil_spike,
+    detect_c2_beaconing,
 )
 
 

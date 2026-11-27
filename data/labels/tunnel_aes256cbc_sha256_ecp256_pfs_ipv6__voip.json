@@ -3,7 +3,7 @@
   "traffic_class": "VoIP",
   "substitution": false,
   "generator": "sipp -- sipp UAC against a UAS, G.711-rate RTP media",
-  "duration_sec": 30,
+  "duration_sec": 10,
   "config": {
     "version": "IKEv2",
     "mode": "tunnel",
@@ -19,6 +19,6 @@
     "IKE observed on UDP 4500: Docker's NAT triggers NAT-T. An artifact of the harness, not of the configuration under test.",
     "Lab-clean capture: no cross-traffic, so real-world classifier accuracy will be lower."
   ],
-  "captured_at": "2026-09-05T22:11:56.910222+00:00",
-  "testbed_commit": "86b85c2"
+  "captured_at": "2026-11-27T07:09:58.382422+00:00",
+  "testbed_commit": "5c77548"
 }

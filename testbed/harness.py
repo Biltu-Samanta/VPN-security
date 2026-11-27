@@ -118,6 +118,28 @@ class PeerPair:
         dest.parent.mkdir(parents=True, exist_ok=True)
         _run(["docker", "cp", f"{container}:{src}", str(dest)])
 
+    def apply_netem(
+        self,
+        *,
+        delay_ms: int = 0,
+        jitter_ms: int = 0,
+        loss_pct: float = 0.0,
+        interface: str = "eth0",
+    ) -> None:
+        """Apply realistic WAN delay, jitter, and packet loss via ``tc netem``."""
+        args = ["tc", "qdisc", "replace", "dev", interface, "root", "netem"]
+        if delay_ms > 0:
+            args += ["delay", f"{delay_ms}ms"]
+            if jitter_ms > 0:
+                args += [f"{jitter_ms}ms", "distribution", "normal"]
+        if loss_pct > 0:
+            args += ["loss", f"{loss_pct:.2f}%"]
+        if len(args) > 7:
+            self.exec(self.initiator, *args, check=False)
+
+    def clear_netem(self, interface: str = "eth0") -> None:
+        self.exec(self.initiator, "tc", "qdisc", "del", "dev", interface, "root", check=False)
+
 
 @contextlib.contextmanager
 def peer_pair(config: TunnelConfig, index: int) -> Iterator[PeerPair]:

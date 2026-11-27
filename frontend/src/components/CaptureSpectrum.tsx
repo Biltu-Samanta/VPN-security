@@ -1,4 +1,3 @@
-
 import { SEVERITY_COLOR } from "@/lib/severity";
 import { sortSessions } from "@/lib/sessions";
 import type { VPNSession } from "@/lib/types";

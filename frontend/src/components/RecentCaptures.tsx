@@ -1,4 +1,3 @@
-
 import { Trash2 } from "lucide-react";
 import { useAppRouter as useRouter } from "@/lib/nav";
 import { useState } from "react";
@@ -73,7 +72,10 @@ export function RecentCaptures() {
                 )}
               </p>
             </button>
-            <span className="flex h-2 w-28 overflow-hidden rounded-full bg-surface-raised" aria-hidden>
+            <span
+              className="flex h-2 w-28 overflow-hidden rounded-full bg-surface-raised"
+              aria-hidden
+            >
               {SEVERITY_ORDER.map((severity) =>
                 job.severity_counts[severity] ? (
                   <span

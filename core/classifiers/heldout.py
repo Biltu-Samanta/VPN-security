@@ -75,6 +75,8 @@ def _folds(groups: list[str], scheme: str, seed: int):
 def _score(y_true, y_pred, labels) -> dict:
     from sklearn.metrics import accuracy_score, f1_score
 
+    if not y_true:
+        return {"n": 0, "accuracy": 0.0, "f1_macro": 0.0}
     return {
         "n": len(y_true),
         "accuracy": round(accuracy_score(y_true, y_pred), 4),

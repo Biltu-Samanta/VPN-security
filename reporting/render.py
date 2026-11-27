@@ -108,8 +108,7 @@ def _actions(summary: dict) -> list[str]:
         for entry in summary["top_findings"]
     ]
     actions.append(
-        "Re-run this assessment after the changes land to confirm the posture "
-        "score has recovered."
+        "Re-run this assessment after the changes land to confirm the posture score has recovered."
     )
     return actions
 

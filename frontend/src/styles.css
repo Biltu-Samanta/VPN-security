@@ -172,7 +172,11 @@
   --signal: oklch(0.7 0.17 255);
   --signal-ink: oklch(0.13 0 0);
   --severity-safe: oklch(0.72 0.17 152);
-  --ramp-1: #f2f2f2; --ramp-2: #c4c4c4; --ramp-3: #8f8f8f; --ramp-4: #5e5e5e; --ramp-5: #3a3a3a;
+  --ramp-1: #f2f2f2;
+  --ramp-2: #c4c4c4;
+  --ramp-3: #8f8f8f;
+  --ramp-4: #5e5e5e;
+  --ramp-5: #3a3a3a;
   color-scheme: dark;
 }
 
@@ -190,7 +194,9 @@
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
   }
@@ -243,12 +249,21 @@
 }
 
 @keyframes slide {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(300%); }
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
 }
 @keyframes pulse-signal {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--signal) 50%, transparent); }
-  50% { box-shadow: 0 0 0 8px transparent; }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--signal) 50%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 8px transparent;
+  }
 }
 @utility animate-signal {
   animation: pulse-signal 2.2s ease-in-out infinite;
@@ -263,7 +278,10 @@
   background: var(--signal);
   color: var(--signal-ink);
 }
-::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
 ::-webkit-scrollbar-thumb {
   background: var(--surface-control);
   border: 3px solid transparent;
@@ -272,7 +290,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

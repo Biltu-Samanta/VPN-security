@@ -27,10 +27,15 @@ const DESTINATIONS = [
   { to: "/export", label: "Reports", icon: FileDown, hint: "reports" },
 ] as const;
 
-const isActive = (pathname: string, to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
+const isActive = (pathname: string, to: string) =>
+  to === "/" ? pathname === "/" : pathname.startsWith(to);
 
 function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-label-tertiary">{children}</p>;
+  return (
+    <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-label-tertiary">
+      {children}
+    </p>
+  );
 }
 
 function ThemeToggle() {
@@ -47,7 +52,15 @@ function ThemeToggle() {
   );
 }
 
-function Sidebar({ pathname, open, onToggle }: { pathname: string; open: boolean; onToggle: () => void }) {
+function Sidebar({
+  pathname,
+  open,
+  onToggle,
+}: {
+  pathname: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
   return (
     <aside
       className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-separator bg-bezel py-5 transition-[width] duration-300 ease-out lg:flex ${
@@ -70,7 +83,11 @@ function Sidebar({ pathname, open, onToggle }: { pathname: string; open: boolean
           )}
         </button>
       </div>
-      {open && <div className="mt-8 px-2"><Eyebrow>Workspace</Eyebrow></div>}
+      {open && (
+        <div className="mt-8 px-2">
+          <Eyebrow>Workspace</Eyebrow>
+        </div>
+      )}
       <nav aria-label="Sections" className={`flex flex-col gap-0.5 ${open ? "mt-2" : "mt-8"}`}>
         {DESTINATIONS.map(({ to, label, icon: Icon }) => {
           const active = isActive(pathname, to);
@@ -84,7 +101,9 @@ function Sidebar({ pathname, open, onToggle }: { pathname: string; open: boolean
               className={`flex items-center rounded-lg py-2 text-[13.5px] transition-colors ${
                 open ? "gap-2.5 px-2.5" : "justify-center"
               } ${
-                active ? "bg-surface-raised font-medium text-label" : "text-label-secondary hover:bg-surface-raised/60 hover:text-label"
+                active
+                  ? "bg-surface-raised font-medium text-label"
+                  : "text-label-secondary hover:bg-surface-raised/60 hover:text-label"
               }`}
             >
               <Icon className={`h-4 w-4 ${active ? "text-signal" : ""}`} strokeWidth={1.75} />
@@ -139,14 +158,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <header className="flex items-end justify-between gap-3 px-1">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{dest?.label ?? "ShyldX"}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">
+                {dest?.label ?? "ShyldX"}
+              </h1>
             </div>
-            <div className="lg:hidden"><ThemeToggle /></div>
+            <div className="lg:hidden">
+              <ThemeToggle />
+            </div>
           </header>
           <div className="rounded-xl border border-separator bg-surface px-3 py-2 text-xs lg:hidden">
             <BackendStatus />
           </div>
-          <main className="min-h-[60vh] min-w-0 flex-1 overflow-hidden rounded-2xl border border-separator bg-surface">{children}</main>
+          <main className="min-h-[60vh] min-w-0 flex-1 overflow-hidden rounded-2xl border border-separator bg-surface">
+            {children}
+          </main>
         </div>
       </div>
       <MobileNav pathname={pathname} />

@@ -1,4 +1,3 @@
-
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { riskHistogram } from "@/lib/charts";
 import type { VPNSession } from "@/lib/types";

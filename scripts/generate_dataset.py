@@ -89,6 +89,8 @@ def capture_cell(
     slots: "Queue[int]",
     out: Path,
     commit: str,
+    *,
+    netem: tuple[int, int, float] | None = None,
 ) -> str:
     """Run one cell. Borrows a slot number for the duration.
 
@@ -105,6 +107,9 @@ def capture_cell(
     index = slots.get()
     try:
         with harness.peer_pair(config, index=index) as pair:
+            if netem is not None:
+                delay_ms, jitter_ms, loss_pct = netem
+                pair.apply_netem(delay_ms=delay_ms, jitter_ms=jitter_ms, loss_pct=loss_pct)
             # Capture first: the IKE handshake happens during establish(), and
             # starting tcpdump afterwards records only the ESP data plane --
             # which parses as a crypto-less "esp-only" session.
@@ -137,6 +142,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", type=int, default=300)
     parser.add_argument("--duration", type=int, default=30)
+    parser.add_argument(
+        "--vary-duration",
+        action="store_true",
+        help="vary capture durations (10-45s) per cell to prevent duration leakage",
+    )
+    parser.add_argument(
+        "--netem",
+        action="store_true",
+        help="inject realistic WAN delay, jitter, and packet loss per cell",
+    )
     parser.add_argument("--parallel", type=int, default=4)
     parser.add_argument("--seed", type=int, default=20260906)
     parser.add_argument("--out", type=Path, default=ROOT / "data")
@@ -176,15 +191,28 @@ def main() -> int:
     for slot in range(10, 10 + args.parallel):
         slots.put(slot)
 
+    rng = random.Random(args.seed)
     failures: list[str] = []
     with ThreadPoolExecutor(max_workers=args.parallel) as pool:
-        futures = {
-            pool.submit(capture_cell, config, klass, args.duration, slots, args.out, commit): (
+        futures = {}
+        for config, klass in cells:
+            cell_dur = rng.choice((10, 15, 25, 40)) if args.vary_duration else args.duration
+            netem_cfg = (
+                (rng.randint(8, 35), rng.randint(2, 10), round(rng.uniform(0.0, 1.5), 2))
+                if args.netem
+                else None
+            )
+            fut = pool.submit(
+                capture_cell,
                 config,
                 klass,
+                cell_dur,
+                slots,
+                args.out,
+                commit,
+                netem=netem_cfg,
             )
-            for config, klass in cells
-        }
+            futures[fut] = (config, klass)
         for done, future in enumerate(as_completed(futures), 1):
             line = future.result()
             if line.startswith("FAIL"):

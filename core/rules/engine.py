@@ -82,8 +82,9 @@ def _op_gt(actual: Any, expected: Any) -> bool:
 # Booleans compare by identity of value, not truthiness: `anti_replay: false`
 # must not be satisfied by 0, "", or None.
 _OPS = {
-    "eq": lambda actual, expected: actual == expected
-    and isinstance(actual, bool) == isinstance(expected, bool),
+    "eq": lambda actual, expected: (
+        actual == expected and isinstance(actual, bool) == isinstance(expected, bool)
+    ),
     "in": lambda actual, expected: actual in expected,
     "gt": _op_gt,
     "regex": _op_regex,

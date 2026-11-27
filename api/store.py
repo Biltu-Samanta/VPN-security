@@ -36,11 +36,12 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
     job_id      TEXT NOT NULL,
     session_id  TEXT NOT NULL,
+    row_idx     INTEGER NOT NULL DEFAULT 0,
     severity    TEXT NOT NULL,
     risk_score  INTEGER NOT NULL,
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     document    TEXT NOT NULL,
-    PRIMARY KEY (job_id, session_id)
+    PRIMARY KEY (job_id, session_id, row_idx)
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_severity ON sessions(severity);
 CREATE INDEX IF NOT EXISTS idx_sessions_job      ON sessions(job_id);
@@ -117,6 +118,17 @@ def init_db() -> None:
             conn.executescript(_SCHEMA)
             conn.execute("INSERT OR IGNORE INTO events SELECT * FROM events_v1")
             conn.execute("DROP TABLE events_v1")
+        spk = [r["name"] for r in conn.execute("PRAGMA table_info(sessions)") if r["pk"]]
+        if spk == ["job_id", "session_id"]:
+            conn.execute("ALTER TABLE sessions RENAME TO sessions_v1")
+            conn.executescript(_SCHEMA)
+            conn.execute(
+                "INSERT OR IGNORE INTO sessions "
+                "(job_id, session_id, row_idx, severity, risk_score, created_at, document) "
+                "SELECT job_id, session_id, 0, severity, risk_score, created_at, document "
+                "FROM sessions_v1"
+            )
+            conn.execute("DROP TABLE sessions_v1")
         conn.executescript(_SCHEMA)
         have = {row["name"] for row in conn.execute("PRAGMA table_info(jobs)")}
         for column, decl in _JOB_COLUMNS.items():
@@ -258,16 +270,18 @@ def save_analysis(
         conn.execute("DELETE FROM events WHERE job_id = ?", (job_id,))
         conn.executemany(
             "INSERT OR REPLACE INTO sessions "
-            "(job_id, session_id, severity, risk_score, document) VALUES (?, ?, ?, ?, ?)",
+            "(job_id, session_id, row_idx, severity, risk_score, document) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
             [
                 (
                     job_id,
                     s.session_id,
+                    idx,
                     s.security_assessment.overall_severity,
                     s.security_assessment.risk_score,
                     doc,
                 )
-                for s, doc in zip(sessions, session_docs, strict=True)
+                for idx, (s, doc) in enumerate(zip(sessions, session_docs, strict=True))
             ],
         )
         conn.executemany(

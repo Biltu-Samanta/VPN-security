@@ -11,12 +11,13 @@ for the judge demo. A 1D-CNN over raw packet-size sequences is the stretch goal.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import joblib
 
-from core.flow.features import FEATURE_NAMES
+from core.flow.features import FEATURE_NAMES, MODEL_FEATURE_NAMES
 
 from .dataset import rows_to_matrix
 
@@ -34,7 +35,7 @@ class TrafficClassifier:
 
     # --- inference ---------------------------------------------------------
     def _row(self, features: dict) -> list[list[float]]:
-        return rows_to_matrix([features])
+        return rows_to_matrix([features], self.feature_names)
 
     def predict(self, features: dict) -> tuple[str, float]:
         """(predicted class, confidence) where confidence is the winning
@@ -129,6 +130,8 @@ class TrafficClassifier:
         model_version: str = "dev",
         eval_x: list[dict] | None = None,
         eval_y: list[str] | None = None,
+        feature_names: tuple[str, ...] = MODEL_FEATURE_NAMES,
+        calibrate: bool = True,
     ) -> TrafficClassifier:
         """Fit RF and/or XGB. ``algo="auto"`` keeps whichever scores the higher
         macro-F1 on (eval_x, eval_y), or on the training data if no eval split
@@ -142,7 +145,15 @@ class TrafficClassifier:
         best: TrafficClassifier | None = None
         best_f1 = -1.0
         for name in candidates:
-            clf = cls._fit_one(name, x_rows, y, seed=seed, model_version=model_version)
+            clf = cls._fit_one(
+                name,
+                x_rows,
+                y,
+                seed=seed,
+                model_version=model_version,
+                feature_names=feature_names,
+                calibrate=calibrate,
+            )
             preds = [clf.predict(row)[0] for row in vx]
             macro = f1_score(vy, preds, average="macro", zero_division=0)
             if macro > best_f1:
@@ -153,36 +164,55 @@ class TrafficClassifier:
 
     @staticmethod
     def _fit_one(
-        name: str, x_rows: list[dict], y: list[str], *, seed: int, model_version: str
+        name: str,
+        x_rows: list[dict],
+        y: list[str],
+        *,
+        seed: int,
+        model_version: str,
+        feature_names: tuple[str, ...] = FEATURE_NAMES,
+        calibrate: bool = False,
     ) -> TrafficClassifier:
         classes = sorted(set(y))
-        x_mat = rows_to_matrix(x_rows)
+        x_mat = rows_to_matrix(x_rows, feature_names)
+        can_calibrate = calibrate and min(Counter(y).values(), default=0) >= 15
 
         if name == "rf":
+            from sklearn.calibration import CalibratedClassifierCV
             from sklearn.ensemble import RandomForestClassifier
 
-            model = RandomForestClassifier(
+            base = RandomForestClassifier(
                 n_estimators=150,
                 max_depth=16,
                 class_weight="balanced",
                 random_state=seed,
-                n_jobs=-1,
+                n_jobs=1 if can_calibrate else -1,
             )
-            model.fit(x_mat, y)
+            if can_calibrate:
+                cal = CalibratedClassifierCV(estimator=base, method="sigmoid", cv=3)
+                cal.fit(x_mat, y)
+                model = _CalibratedWrapper(cal)
+                fitted_classes = list(cal.classes_)
+            else:
+                base.fit(x_mat, y)
+                model = base
+                fitted_classes = list(base.classes_)
             return TrafficClassifier(
                 model=model,
-                classes=list(model.classes_),
+                classes=fitted_classes,
                 algo="rf",
                 model_version=f"{model_version}-rf",
+                feature_names=feature_names,
             )
 
         if name == "xgb":
             import numpy as np
+            from sklearn.calibration import CalibratedClassifierCV
             from xgboost import XGBClassifier
 
             idx = {c: i for i, c in enumerate(classes)}
             y_enc = np.array([idx[v] for v in y])
-            model = XGBClassifier(
+            base = XGBClassifier(
                 n_estimators=300,
                 max_depth=6,
                 learning_rate=0.1,
@@ -193,15 +223,43 @@ class TrafficClassifier:
                 objective="multi:softprob",
                 num_class=len(classes),
             )
-            model.fit(np.array(x_mat), y_enc)
+            if can_calibrate:
+                cal = CalibratedClassifierCV(estimator=base, method="sigmoid", cv=3)
+                cal.fit(np.asarray(x_mat), y_enc)
+                model = _XGBWrapper(_CalibratedWrapper(cal), classes)
+            else:
+                base.fit(np.array(x_mat), y_enc)
+                model = _XGBWrapper(base, classes)
             return TrafficClassifier(
-                model=_XGBWrapper(model, classes),
+                model=model,
                 classes=classes,
                 algo="xgb",
                 model_version=f"{model_version}-xgb",
+                feature_names=feature_names,
             )
 
         raise ValueError(f"unknown algo {name!r}")
+
+
+class _CalibratedWrapper:
+    """Expose averaged ``feature_importances_`` on a ``CalibratedClassifierCV``."""
+
+    def __init__(self, calibrated):
+        self._calibrated = calibrated
+        imps = [
+            getattr(cc.estimator, "feature_importances_", None)
+            for cc in calibrated.calibrated_classifiers_
+        ]
+        valid = [imp for imp in imps if imp is not None]
+        if valid:
+            import numpy as np
+
+            self.feature_importances_ = np.mean(valid, axis=0)
+        else:
+            self.feature_importances_ = None
+
+    def predict_proba(self, x):
+        return self._calibrated.predict_proba(x)
 
 
 class _XGBWrapper:

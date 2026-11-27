@@ -28,6 +28,13 @@ FEATURE_NAMES: tuple[str, ...] = (
     "rate_pps",
 )
 
+# Capture length and total packet count reflect how long someone recorded, not
+# what application rode the tunnel. New Stage 4b models exclude them.
+DURATION_VOLUME_FEATURES: tuple[str, ...] = ("flow_duration_sec", "pkt_total")
+MODEL_FEATURE_NAMES: tuple[str, ...] = tuple(
+    name for name in FEATURE_NAMES if name not in DURATION_VOLUME_FEATURES
+)
+
 # spec: a burst event is > 10 packets inside a 100 ms window
 _BURST_WINDOW_SEC = 0.100
 _BURST_MIN_PKTS = 10
@@ -141,3 +148,50 @@ def feature_vector(packets: Iterable[Packet]) -> dict[str, float]:
         "pkt_total": float(total),
         "rate_pps": round(total / duration, 4) if duration > 0 else 0.0,
     }
+
+
+def windowed_feature_slices(
+    packets: Iterable[Packet],
+    *,
+    window_sec: float = 5.0,
+    min_packets: int = 5,
+) -> list[tuple[float, dict[str, float]]]:
+    """Slice ``packets`` into ``(offset_sec, feature_vector)`` buckets."""
+    if window_sec <= 0:
+        raise ValueError("window_sec must be positive")
+    pkts = sorted(packets, key=lambda p: p.time)
+    if not pkts:
+        return []
+
+    t0 = pkts[0].time
+    buckets: dict[int, list[Packet]] = {}
+    for pkt in pkts:
+        idx = int((pkt.time - t0) // window_sec)
+        buckets.setdefault(idx, []).append(pkt)
+
+    slices = [
+        (round(idx * window_sec, 2), feature_vector(buckets[idx]))
+        for idx in sorted(buckets)
+        if len(buckets[idx]) >= min_packets
+    ]
+    return slices or [(0.0, feature_vector(pkts))]
+
+
+def windowed_feature_vectors(
+    packets: Iterable[Packet],
+    *,
+    window_sec: float = 5.0,
+    min_packets: int = 5,
+) -> list[dict[str, float]]:
+    """Slice ``packets`` into fixed ``window_sec`` buckets and compute a Stage 3
+    vector for each slice with at least ``min_packets`` packets.
+
+    Falls back to a single whole-flow vector when the capture is non-empty but
+    no individual slice reaches ``min_packets``.
+    """
+    return [
+        fv
+        for _offset, fv in windowed_feature_slices(
+            packets, window_sec=window_sec, min_packets=min_packets
+        )
+    ]

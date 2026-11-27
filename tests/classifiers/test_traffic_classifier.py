@@ -13,11 +13,21 @@ from pathlib import Path
 
 import pytest
 
-from core.classifiers import model_info, predict_traffic_type
+from core.classifiers import model_info, predict_flow_traffic, predict_traffic_type
 from core.classifiers._synthetic import TRAFFIC_CLASSES, synth_flow
-from core.classifiers.dataset import rows_to_matrix, synthetic_table
+from core.classifiers.dataset import (
+    rows_to_matrix,
+    synthetic_table,
+    synthetic_table_with_groups,
+)
 from core.classifiers.traffic import TrafficClassifier
-from core.flow import FEATURE_NAMES, extract_features_by_flow, feature_vector
+from core.flow import (
+    FEATURE_NAMES,
+    MODEL_FEATURE_NAMES,
+    extract_features_by_flow,
+    feature_vector,
+    windowed_feature_vectors,
+)
 
 MODELS = Path(__file__).resolve().parent.parent.parent / "models"
 
@@ -199,3 +209,24 @@ def test_explain_ranks_features_that_support_the_prediction():
     assert 0 < len(top) <= 3
     assert abs(sum(t["weight"] for t in top) - 1.0) < 1e-3
     assert all(t["feature"] in clf.feature_names for t in top)
+
+
+def test_windowed_calibrated_model_excludes_duration_and_predicts_slices(monkeypatch):
+    import core.classifiers as cc
+
+    x, y, groups = synthetic_table_with_groups(35, seed=3, window_sec=5.0)
+    assert len(x) > 35 * len(TRAFFIC_CLASSES)
+    assert len(set(groups)) == 35 * len(TRAFFIC_CLASSES)
+
+    clf = TrafficClassifier.train(
+        x, y, algo="rf", seed=3, feature_names=MODEL_FEATURE_NAMES, calibrate=True
+    )
+    assert clf.feature_names == MODEL_FEATURE_NAMES
+    assert set(clf.feature_importances()) == set(MODEL_FEATURE_NAMES)
+
+    windows = windowed_feature_vectors(synth_flow("VoIP", seconds=20.0, seed=42), window_sec=5.0)
+    monkeypatch.setattr(cc, "_model", lambda: clf)
+    out = predict_flow_traffic(feature_vector(synth_flow("VoIP", seconds=20.0, seed=42)), windows)
+    assert out["predicted_type"] == "VoIP"
+    assert 0.0 <= out["confidence"] <= 1.0
+    assert out["top_features"]

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { operatorToken, setOperatorToken } from "@/lib/api";
 
@@ -7,9 +6,7 @@ import { operatorToken, setOperatorToken } from "@/lib/api";
  * has asked for it (a 401) or before an action that always needs it.
  */
 export function OperatorToken({ onSaved }: { onSaved?: () => void }) {
-  const [value, setValue] = useState(() =>
-    typeof window === "undefined" ? "" : operatorToken(),
-  );
+  const [value, setValue] = useState(() => (typeof window === "undefined" ? "" : operatorToken()));
 
   return (
     <form

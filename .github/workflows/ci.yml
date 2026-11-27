@@ -83,11 +83,13 @@ jobs:
       - uses: cypress-io/github-action@v6
         with:
           working-directory: frontend
+          install-command: npm ci && npm install --no-save cypress@^15
           build: npm run build
-          start: npx --yes serve@14 out -l 3000
+          start: PORT=3000 node .output/server/index.mjs
           wait-on: "http://localhost:3000, http://127.0.0.1:8000/health"
         env:
-          NEXT_PUBLIC_API_BASE: http://127.0.0.1:8000
+          VITE_API_BASE: http://127.0.0.1:8000
+          NITRO_PRESET: node-server
           CYPRESS_apiBase: http://127.0.0.1:8000
       - if: failure()
         run: cat $RUNNER_TEMP/api.log

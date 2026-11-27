@@ -14,8 +14,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from core.flow import extract_features_by_flow, feature_vector
-from core.flow.features import FEATURE_NAMES
+from core.flow import extract_features_by_flow, feature_vector, flow_windows_from_esp
+from core.flow.features import FEATURE_NAMES, windowed_feature_vectors
 
 from ._synthetic import TRAFFIC_CLASSES, synth_flow
 
@@ -41,19 +41,40 @@ _CONFUSABLE: dict[str, tuple[str, ...]] = {
 
 
 def synthetic_table(
-    n_per_class: int = 240, *, seed: int = 0, p_confuse: float = 0.16
+    n_per_class: int = 240,
+    *,
+    seed: int = 0,
+    p_confuse: float = 0.16,
+    window_sec: float | None = None,
 ) -> tuple[list[FeatureRow], list[str]]:
     """``n_per_class`` noisy synthetic flows per class -> (X rows, y labels).
 
     ``p_confuse`` of each class's flows are shaped like a confusable sibling
     (keeping the true label) and some flows are short, so the aggregate
-    features overlap the way captured traffic does.
+    features overlap the way captured traffic does. When ``window_sec`` is set,
+    each flow is sliced into fixed-length windows so models do not learn from
+    recording length.
     """
+    x, y, _groups = synthetic_table_with_groups(
+        n_per_class, seed=seed, p_confuse=p_confuse, window_sec=window_sec
+    )
+    return x, y
+
+
+def synthetic_table_with_groups(
+    n_per_class: int = 240,
+    *,
+    seed: int = 0,
+    p_confuse: float = 0.16,
+    window_sec: float | None = None,
+) -> tuple[list[FeatureRow], list[str], list[str]]:
+    """Like :func:`synthetic_table`, also returning one group ID per source flow."""
     import random
 
     rng = random.Random(seed)
     x: list[FeatureRow] = []
     y: list[str] = []
+    groups: list[str] = []
     for ci, cls in enumerate(TRAFFIC_CLASSES):
         for k in range(n_per_class):
             gen_cls = cls
@@ -61,21 +82,35 @@ def synthetic_table(
                 gen_cls = rng.choice(_CONFUSABLE[cls])
             secs = rng.choice((None, None, rng.uniform(3.0, 10.0)))  # 1/3 short flows
             flow = synth_flow(gen_cls, seconds=secs, seed=seed * 100_000 + ci * 1_000 + k)
-            x.append(feature_vector(flow))
-            y.append(cls)
-    return x, y
+            group_id = f"synth-{cls}-{k}"
+            rows = (
+                windowed_feature_vectors(flow, window_sec=window_sec)
+                if window_sec is not None
+                else [feature_vector(flow)]
+            )
+            for row in rows:
+                x.append(row)
+                y.append(cls)
+                groups.append(group_id)
+    return x, y, groups
 
 
 def pcap_table(
-    labels_dir: Path = LABELS_DIR, pcaps_dir: Path = PCAPS_DIR
+    labels_dir: Path = LABELS_DIR,
+    pcaps_dir: Path = PCAPS_DIR,
+    *,
+    window_sec: float | None = None,
 ) -> tuple[list[FeatureRow], list[str]]:
     """Feature rows from the captured dataset. Empty until Stage 0 has run."""
-    x, labels = pcap_table_with_labels(labels_dir, pcaps_dir)
+    x, labels = pcap_table_with_labels(labels_dir, pcaps_dir, window_sec=window_sec)
     return x, [label["traffic_class"] for label in labels]
 
 
 def pcap_table_with_labels(
-    labels_dir: Path = LABELS_DIR, pcaps_dir: Path = PCAPS_DIR
+    labels_dir: Path = LABELS_DIR,
+    pcaps_dir: Path = PCAPS_DIR,
+    *,
+    window_sec: float | None = None,
 ) -> tuple[list[FeatureRow], list[dict]]:
     """Feature rows plus each row's full ground-truth label (config included),
     so evaluation can hold out whole configurations rather than random rows."""
@@ -89,34 +124,78 @@ def pcap_table_with_labels(
         pcap = pcaps_dir / f"{label_path.stem}.pcap"
         if not pcap.exists():
             continue
-        flows = extract_features_by_flow(str(pcap))
-        # the largest ESP flow in the capture is the injected traffic
-        best = max(
-            (fv for fv in flows.values() if fv["pkt_total"] > 0),
-            key=lambda fv: fv["pkt_total"],
-            default=None,
-        )
-        if best is not None:
-            x.append(best)
-            y.append({**label, "stem": label_path.stem})
+        meta = {**label, "stem": label_path.stem}
+        if window_sec is None:
+            flows = extract_features_by_flow(str(pcap))
+            # the largest ESP flow in the capture is the injected traffic
+            best = max(
+                (fv for fv in flows.values() if fv["pkt_total"] > 0),
+                key=lambda fv: fv["pkt_total"],
+                default=None,
+            )
+            if best is not None:
+                x.append(best)
+                y.append(meta)
+        else:
+            from core.capture import read_capture
+
+            esp = read_capture(str(pcap)).esp
+            flows = extract_features_by_flow(str(pcap))
+            best_spi = max(
+                (spi for spi, fv in flows.items() if fv["pkt_total"] > 0),
+                key=lambda spi: flows[spi]["pkt_total"],
+                default=None,
+            )
+            if best_spi is None:
+                continue
+            for fv in flow_windows_from_esp(esp, window_sec=window_sec).get(best_spi, []):
+                if fv["pkt_total"] > 0:
+                    x.append(fv)
+                    y.append(meta)
     return x, y
 
 
 def load_table(
-    *, synthetic: bool | None = None, n_per_class: int = 150, seed: int = 0
+    *,
+    synthetic: bool | None = None,
+    n_per_class: int = 150,
+    seed: int = 0,
+    window_sec: float | None = None,
 ) -> tuple[list[FeatureRow], list[str], str]:
     """Return (X, y, source). ``synthetic=None`` -> use the pcap dataset if it
     yields anything, else fall back to synthetic."""
+    x, y, _groups, source = load_table_with_groups(
+        synthetic=synthetic, n_per_class=n_per_class, seed=seed, window_sec=window_sec
+    )
+    return x, y, source
+
+
+def load_table_with_groups(
+    *,
+    synthetic: bool | None = None,
+    n_per_class: int = 150,
+    seed: int = 0,
+    window_sec: float | None = None,
+) -> tuple[list[FeatureRow], list[str], list[str], str]:
+    """Return (X, y, groups, source) so windowed splits keep a capture's
+    windows together instead of leaking across train and test."""
     if synthetic is not True:
-        x, y = pcap_table()
-        if x and synthetic is not True:
-            return x, y, "pcap-dataset"
+        x, labels = pcap_table_with_labels(window_sec=window_sec)
+        if x:
+            return (
+                x,
+                [lab["traffic_class"] for lab in labels],
+                [lab["stem"] for lab in labels],
+                "pcap-dataset",
+            )
         if synthetic is False:
-            return x, y, "pcap-dataset"
-    x, y = synthetic_table(n_per_class, seed=seed)
-    return x, y, "synthetic-bootstrap"
+            return [], [], [], "pcap-dataset"
+    x, y, groups = synthetic_table_with_groups(n_per_class, seed=seed, window_sec=window_sec)
+    return x, y, groups, "synthetic-bootstrap"
 
 
-def rows_to_matrix(rows: list[FeatureRow]) -> list[list[float]]:
-    """Feature dicts -> a dense matrix in the fixed ``FEATURE_NAMES`` order."""
-    return [[float(r.get(name, 0.0)) for name in FEATURE_NAMES] for r in rows]
+def rows_to_matrix(
+    rows: list[FeatureRow], feature_names: tuple[str, ...] = FEATURE_NAMES
+) -> list[list[float]]:
+    """Feature dicts -> a dense matrix in the requested ``feature_names`` order."""
+    return [[float(r.get(name, 0.0)) for name in feature_names] for r in rows]

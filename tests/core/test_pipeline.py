@@ -246,3 +246,29 @@ def test_findings_on_inferred_fields_say_so(tmp_path, monkeypatch):
     assert session.ike.inferred_fields == ["encryption"]
     findings = {f.rule_id: f for f in evaluate_rules(session).findings}
     assert findings["R02"].inferred_from == ["encryption"]  # 3DES, guessed
+
+
+def test_spi_collision_fires_end_to_end_through_pipeline(tmp_path):
+    """Identical IKE SPIs seen across distinct peer pairs surface SPI_COLLISION."""
+    frames = _stamp(
+        _sa(tmp_path, "aes256gcm_ecp521_pfs", src="10.0.0.1", dst="10.0.0.2", name="s1")
+        + _sa(tmp_path, "aes256gcm_ecp521_pfs", src="10.0.9.1", dst="10.0.9.2", name="s2")
+    )
+    analysis = pipeline.analyze_capture(_write(tmp_path, frames))
+    assert analysis.stats.sessions == 2
+    assert any(e.anomaly_type == "SPI_COLLISION" for e in analysis.anomalies)
+
+
+def test_timeline_and_exfil_spike_flow_through_pipeline(tmp_path):
+    """Long multi-slice ESP flows populate traffic_prediction.timeline and detect surges."""
+    t0 = 1_700_000_000.0
+    frames = _stamp(_sa(tmp_path, "aes256gcm_ecp521_pfs"), t0=t0)
+    # 3 quiet 5s slices (6 packets each), then a sudden outbound 200-packet surge at +15s
+    for w in range(3):
+        frames += _esp("192.168.10.1", "192.168.20.1", n=6, gap=0.5, t0=t0 + 5.0 + w * 5.0)
+    frames += _esp("192.168.10.1", "192.168.20.1", n=200, size=1200, gap=0.01, t0=t0 + 20.0)
+
+    analysis = pipeline.analyze_capture(_write(tmp_path, frames))
+    [session] = analysis.sessions
+    assert len(session.traffic_prediction.timeline) == 4
+    assert any(e.anomaly_type == "EXFILTRATION_SPIKE" for e in analysis.anomalies)

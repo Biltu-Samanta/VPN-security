@@ -111,13 +111,36 @@ class IngestResult:
         return out
 
 
+def _sa_responded(session: RawSession) -> bool:
+    """True when the SA saw more than an unanswered initiator opener."""
+    return len(session.ike_frames) > 1 or any(
+        m.responder_spi != _ZERO_SPI for m in session.ike_messages
+    )
+
+
+def _sa_start_time(session: RawSession) -> float:
+    return min((f.time for f in session.ike_frames), default=0.0)
+
+
+def _pick_owner(candidates: list[RawSession], first_esp_time: float) -> RawSession:
+    """Choose the single active SA for an ESP stream between shared peers."""
+    if len(candidates) == 1:
+        return candidates[0]
+    responded = [s for s in candidates if _sa_responded(s)]
+    pool = responded or candidates
+    ordered = sorted(pool, key=_sa_start_time)
+    started = [s for s in ordered if _sa_start_time(s) <= first_esp_time]
+    return started[-1] if started else ordered[0]
+
+
 def bucket(read: CaptureRead) -> IngestResult:
     """Group a capture's frames into IKE SAs and hand each SA its ESP packets."""
-    by_sa: dict[bytes, RawSession] = {}
+    by_sa: dict[tuple[bytes, frozenset[str]], RawSession] = {}
     for f in read.ike:
-        # The initiator SPI/cookie is stable for the life of the SA; the
-        # responder half is 0 only in the very first request.
-        key = f.msg.initiator_spi
+        # Key by (initiator_spi, peer_pair) so reused/spoofed SPIs across
+        # different peer pairs stay separate instead of collapsing into one SA.
+        pair = frozenset({f.src_ip, f.dst_ip})
+        key = (f.msg.initiator_spi, pair)
         s = by_sa.get(key)
         if s is None:
             s = by_sa[key] = RawSession(
@@ -130,25 +153,41 @@ def bucket(read: CaptureRead) -> IngestResult:
             s.initiator_ip, s.responder_ip = f.src_ip, f.dst_ip
 
     sessions = list(by_sa.values())
-    for key, s in by_sa.items():  # finalise once every message is known
+    for (spi_i, _pair), s in by_sa.items():  # finalise once every message is known
         if s.initiator_ip is None:  # mid-session: no opener, take the first message
             s.initiator_ip, s.responder_ip = s.ike_frames[0].src_ip, s.ike_frames[0].dst_ip
         resp = next((m.responder_spi for m in s.ike_messages if m.responder_spi != _ZERO_SPI), None)
-        s.session_id = f"{key.hex()}-{(resp or _ZERO_SPI).hex()}"
+        s.session_id = f"{spi_i.hex()}-{(resp or _ZERO_SPI).hex()}"
 
     # ESP SPIs are negotiated inside the encrypted exchange, so the peer pair
     # is the only link between a data-plane packet and the SA that set it up.
-    # Several SAs between one pair share its ESP: each rekey is the same tunnel.
+    # When multiple SAs exist for one peer pair, bind each ESP stream (by SPI)
+    # to the single SA active when that ESP stream began rather than cloning
+    # packets across dead or unrelated SAs.
     by_pair: dict[frozenset[str], list[RawSession]] = {}
     for s in sessions:
         by_pair.setdefault(s.peers, []).append(s)
-    orphans: list[EspFrame] = []
+
+    esp_first_time: dict[tuple[frozenset[str], int | None], float] = {}
     for e in read.esp:
-        owners = by_pair.get(e.peers) or nat_owner(e.peers, by_pair)
-        for s in owners:
-            s.esp_frames.append(e)
-        if not owners:
+        stream_key = (e.peers, e.spi)
+        if stream_key not in esp_first_time or e.time < esp_first_time[stream_key]:
+            esp_first_time[stream_key] = e.time
+
+    orphans: list[EspFrame] = []
+    stream_owner: dict[tuple[frozenset[str], int | None], RawSession | None] = {}
+    for e in read.esp:
+        stream_key = (e.peers, e.spi)
+        if stream_key not in stream_owner:
+            owners = by_pair.get(e.peers) or nat_owner(e.peers, by_pair)
+            stream_owner[stream_key] = (
+                _pick_owner(owners, esp_first_time[stream_key]) if owners else None
+            )
+        owner = stream_owner[stream_key]
+        if owner is None:
             orphans.append(e)
+        else:
+            owner.esp_frames.append(e)
 
     return IngestResult(
         sessions=sessions,

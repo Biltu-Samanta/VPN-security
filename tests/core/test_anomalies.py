@@ -176,3 +176,52 @@ def test_an_unobserved_suite_is_not_a_downgrade():
         _session("blind", encryption="unknown", dh_group="unknown"),
     ]
     assert "DOWNGRADE_SUSPECTED" not in _types(detect_anomalies(sessions))
+
+
+def test_exfil_spike_detected_on_outbound_surge():
+    from core.models import TrafficPrediction, TrafficWindow
+
+    s = _session("exfil")
+    s.traffic_prediction = TrafficPrediction(
+        timeline=[
+            TrafficWindow(offset_sec=0.0, rate_pps=2.0, dir_ratio=0.5, pkt_total=10),
+            TrafficWindow(offset_sec=5.0, rate_pps=2.5, dir_ratio=0.6, pkt_total=12),
+            TrafficWindow(offset_sec=10.0, rate_pps=2.0, dir_ratio=0.4, pkt_total=10),
+            TrafficWindow(offset_sec=15.0, rate_pps=60.0, dir_ratio=8.5, pkt_total=300),
+        ]
+    )
+    events = [e for e in detect_anomalies([s]) if e.anomaly_type == "EXFILTRATION_SPIKE"]
+    assert events and events[0].severity == "HIGH"
+
+
+def test_download_heavy_video_does_not_trip_exfil_spike():
+    from core.models import TrafficPrediction, TrafficWindow
+
+    s = _session("video")
+    s.traffic_prediction = TrafficPrediction(
+        timeline=[
+            TrafficWindow(offset_sec=0.0, rate_pps=2.0, dir_ratio=0.1, pkt_total=10),
+            TrafficWindow(offset_sec=5.0, rate_pps=3.0, dir_ratio=0.1, pkt_total=15),
+            TrafficWindow(offset_sec=10.0, rate_pps=2.0, dir_ratio=0.1, pkt_total=10),
+            TrafficWindow(offset_sec=15.0, rate_pps=90.0, dir_ratio=0.1, pkt_total=450),
+        ]
+    )
+    assert "EXFILTRATION_SPIKE" not in _types(detect_anomalies([s]))
+
+
+def test_c2_beaconing_detected_on_periodic_low_rate_pulses():
+    from core.models import TrafficPrediction, TrafficWindow
+
+    s = _session("beacon")
+    s.traffic_prediction = TrafficPrediction(
+        timeline=[
+            TrafficWindow(offset_sec=0.0, rate_pps=1.2, dir_ratio=1.0, pkt_total=6),
+            TrafficWindow(offset_sec=5.0, rate_pps=40.0, dir_ratio=0.5, pkt_total=200),
+            TrafficWindow(offset_sec=15.0, rate_pps=1.2, dir_ratio=1.0, pkt_total=6),
+            TrafficWindow(offset_sec=20.0, rate_pps=40.0, dir_ratio=0.5, pkt_total=200),
+            TrafficWindow(offset_sec=30.0, rate_pps=1.4, dir_ratio=1.0, pkt_total=7),
+            TrafficWindow(offset_sec=45.0, rate_pps=1.2, dir_ratio=1.0, pkt_total=6),
+        ]
+    )
+    events = [e for e in detect_anomalies([s]) if e.anomaly_type == "C2_BEACONING"]
+    assert events and events[0].severity == "HIGH"

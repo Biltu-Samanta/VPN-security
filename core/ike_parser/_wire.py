@@ -33,6 +33,7 @@ from ._transforms import (
     PAYLOAD_NOTIFY,
     PAYLOAD_SA,
     PAYLOAD_SK,
+    PAYLOAD_SKF,
     TRANSFORM_TYPE_DH,
 )
 
@@ -97,6 +98,10 @@ class Payload:
     id_data: bytes = b""  # IDi / IDr
     sk_opaque: bool = True  # SK: True when inner plaintext was not recoverable
     inner: list[Payload] = field(default_factory=list)  # SK: decrypted chain
+    skf_next_payload: int | None = None  # SKF (RFC 7383): inner next payload on frag 1
+    frag_num: int | None = None  # SKF: 1-based fragment number
+    frag_total: int | None = None  # SKF: total fragments
+    frag_data: bytes = b""  # SKF: fragment bytes excluding 4-byte fragment header
 
 
 @dataclass
@@ -355,6 +360,19 @@ def decode_message(raw: bytes) -> IkeMessage:
             msg.payloads.append(sk)
             # SK is always the last payload; its `next_payload` describes the
             # first *inner* payload, not another top-level one.
+            break
+
+        if nxt == PAYLOAD_SKF:
+            skf = Payload(type=PAYLOAD_SKF, critical=bool(crit_res & 0x80), raw=payload_body)
+            if len(payload_body) >= 4:
+                fnum, ftotal = struct.unpack_from(">HH", payload_body, 0)
+                skf.skf_next_payload = this_next
+                skf.frag_num = fnum
+                skf.frag_total = ftotal
+                skf.frag_data = payload_body[4:]
+            msg.payloads.append(skf)
+            # RFC 7383: SKF is always the last payload in each fragment; its
+            # `next_payload` on fragment 1 names the first inner payload.
             break
 
         p = Payload(type=nxt, critical=bool(crit_res & 0x80), raw=payload_body)

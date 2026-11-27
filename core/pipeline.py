@@ -25,11 +25,11 @@ from core.anomalies import detect_anomalies
 from core.capture import read_capture
 from core.classifiers import (
     MODE_MIN_CONFIDENCE,
+    predict_flow_traffic,
     predict_ike_params,
     predict_mode,
-    predict_traffic_type,
 )
-from core.flow import Flow, busiest_flow, flows_from_esp
+from core.flow import Flow, flow_slices_from_esp, flows_from_esp
 from core.ike_parser import parse_ikev1_sessions, parse_ikev2_sessions
 from core.ike_parser._transforms import EXCHANGE_IKE_SA_INIT
 from core.ingestion import RawSession, bucket
@@ -88,12 +88,27 @@ def _fill_from_structure(session: VPNSession, raw: RawSession) -> None:
     ike.confidence_source = "classifier"
 
 
-def _classify(flow: Flow | None) -> tuple[FlowFeatures, TrafficPrediction]:
+def _classify(
+    flow: Flow | None, slices: list[tuple[float, dict]] | None = None
+) -> tuple[FlowFeatures, TrafficPrediction]:
     if flow is None:
         return FlowFeatures(), TrafficPrediction(model_version=NO_ESP_MODEL_VERSION)
     known = set(FlowFeatures.model_fields)
     features = FlowFeatures(**{k: v for k, v in flow.features.items() if k in known})
-    return features, TrafficPrediction(**predict_traffic_type(features.model_dump()))
+    return features, TrafficPrediction(**predict_flow_traffic(features.model_dump(), slices=slices))
+
+
+def _busiest_with_windows(esp) -> tuple[Flow | None, list[tuple[float, dict]]]:
+    flows = flows_from_esp(esp)
+    best_spi = max(
+        (spi for spi, f in flows.items() if f.features.get("pkt_total", 0) > 0),
+        key=lambda spi: flows[spi].features["pkt_total"],
+        default=None,
+    )
+    if best_spi is None:
+        return None, []
+    slices = flow_slices_from_esp(esp, window_sec=5.0).get(best_spi, [])
+    return flows[best_spi], slices
 
 
 def _infer_mode(session: VPNSession) -> None:
@@ -130,9 +145,8 @@ def _orphan_sessions(orphans: list) -> list[VPNSession]:
             session.session_id = f"esp-{first.spi or 0:08x}"
             session.initiator_ip, session.responder_ip = first.src_ip, first.dst_ip
             session.packet_refs = [e.frame for e in esp[:20]]
-            session.flow_features, session.traffic_prediction = _classify(
-                busiest_flow(flows_from_esp(esp))
-            )
+            flow, windows = _busiest_with_windows(esp)
+            session.flow_features, session.traffic_prediction = _classify(flow, windows)
             sessions.append(session)
     return sessions
 
@@ -146,10 +160,10 @@ def analyze_capture(path: str | Path, source: CaptureSource = "pcap_upload") -> 
     sessions: list[VPNSession] = []
     for raw in ingested.sessions:
         # The SA's own ESP, as Stage 1 assigned it -- not a second match by peers.
-        flow = busiest_flow(flows_from_esp(raw.esp_frames))
+        flow, windows = _busiest_with_windows(raw.esp_frames)
         for session in _parse(raw):
             _fill_from_structure(session, raw)
-            session.flow_features, session.traffic_prediction = _classify(flow)
+            session.flow_features, session.traffic_prediction = _classify(flow, windows)
             if flow is not None:
                 _infer_mode(session)
             sessions.append(session)

@@ -1,4 +1,3 @@
-
 import { captureUrl } from "@/lib/api";
 import { SEVERITY_COLOR } from "@/lib/severity";
 import type { AnomalyEvent } from "@/lib/types";
@@ -42,7 +41,8 @@ export function groupAnomalies(anomalies: AnomalyEvent[]): Group[] {
     if (!group.sessions.includes(event.session_id)) group.sessions.push(event.session_id);
     groups.set(event.anomaly_type, group);
   }
-  for (const group of groups.values()) group.frames = [...new Set(group.frames)].sort((a, b) => a - b);
+  for (const group of groups.values())
+    group.frames = [...new Set(group.frames)].sort((a, b) => a - b);
   return [...groups.values()].sort((a, b) => RANK[a.severity] - RANK[b.severity]);
 }
 

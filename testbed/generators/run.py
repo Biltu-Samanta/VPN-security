@@ -99,6 +99,16 @@ GENERATORS: dict[str, Generator] = {
     ),
 }
 
+# Optional out-of-distribution / bulk traffic generator for open-world training.
+EXTRA_GENERATORS: dict[str, Generator] = {
+    "Other": Generator(
+        name="bulk-http",
+        description="Sustained bulk HTTP transfers to represent non-6-class background traffic",
+        server=["nginx", "-g", "daemon off;"],
+        client=_loop("curl -s -o /dev/null http://{peer_url}/ ; sleep 0.02"),
+    ),
+}
+
 
 def _fill(argv: list[str], peer: str, duration: int) -> list[str]:
     # A server has to outlive its client: it starts first and the client runs
@@ -119,7 +129,7 @@ def _fill(argv: list[str], peer: str, duration: int) -> list[str]:
 
 def run_traffic(pair: PeerPair, traffic_class: str, duration: int) -> None:
     """Run one class of traffic across an established SA, blocking until done."""
-    generator = GENERATORS[traffic_class]
+    generator = {**GENERATORS, **EXTRA_GENERATORS}[traffic_class]
 
     if generator.server:
         pair.exec_detached(pair.responder, *_fill(generator.server, pair.initiator_ip, duration))

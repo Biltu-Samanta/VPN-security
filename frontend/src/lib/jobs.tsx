@@ -1,4 +1,3 @@
-
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { listJobs } from "./api";
 import type { JobSummary } from "./types";
@@ -102,6 +101,7 @@ export function jobLabel(job: JobSummary): string {
         hour: "2-digit",
         minute: "2-digit",
       });
-  const name = job.source === "live_nic" ? `Live · ${job.capture_file ?? job.job_id}` : job.capture_file;
+  const name =
+    job.source === "live_nic" ? `Live · ${job.capture_file ?? job.job_id}` : job.capture_file;
   return `${name ?? job.job_id} · ${stamp}`;
 }

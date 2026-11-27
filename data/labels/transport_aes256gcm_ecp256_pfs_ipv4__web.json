@@ -3,7 +3,7 @@
   "traffic_class": "Web",
   "substitution": false,
   "generator": "curl + nginx -- curl looping fetches of mixed-size objects from nginx",
-  "duration_sec": 30,
+  "duration_sec": 15,
   "config": {
     "version": "IKEv2",
     "mode": "transport",
@@ -19,6 +19,6 @@
     "IKE observed on UDP 4500: Docker's NAT triggers NAT-T. An artifact of the harness, not of the configuration under test.",
     "Lab-clean capture: no cross-traffic, so real-world classifier accuracy will be lower."
   ],
-  "captured_at": "2026-09-05T21:33:03.678807+00:00",
-  "testbed_commit": "86b85c2"
+  "captured_at": "2026-11-27T07:01:34.571255+00:00",
+  "testbed_commit": "5c77548"
 }

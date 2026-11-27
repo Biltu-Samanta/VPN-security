@@ -154,3 +154,38 @@ def test_interface_capture_needs_the_token_and_can_be_disabled(client, monkeypat
     monkeypatch.setenv("VAULTSCOPE_INTERFACE_CAPTURE", "0")
     assert client.post("/live/start", json=body).status_code == 403
     assert client.get("/health").json()["live"]["interface_capture"] is False
+
+
+def test_colliding_spi_sessions_both_persist_in_store(client, tmp_path):
+    """Two sessions sharing one session_id across different peer pairs survive SQLite."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ike_parser"))
+    import _build as B
+    from scapy.utils import rdpcap, wrpcap
+
+    a = B.write_pcap(
+        tmp_path / "a.pcap",
+        B.sa_init_for_preset("aes256gcm_ecp521_pfs"),
+        src="10.0.0.1",
+        dst="10.0.0.2",
+    )
+    b = B.write_pcap(
+        tmp_path / "b.pcap",
+        B.sa_init_for_preset("aes256gcm_ecp521_pfs"),
+        src="10.0.9.1",
+        dst="10.0.9.2",
+    )
+    merged = tmp_path / "collide.pcap"
+    wrpcap(str(merged), list(rdpcap(a)) + list(rdpcap(b)))
+
+    res = _upload(client, merged, "collide.pcap")
+    assert res.status_code == 200
+    job_id = res.json()["job_id"]
+    assert res.json()["session_count"] == 2
+    sessions = client.get("/sessions", params={"job_id": job_id}).json()
+    events = client.get("/events", params={"job_id": job_id}).json()
+    assert len(sessions) == 2
+    assert {s["initiator_ip"] for s in sessions} == {"10.0.0.1", "10.0.9.1"}
+    assert any(e["anomaly_type"] == "SPI_COLLISION" for e in events)

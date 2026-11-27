@@ -7,7 +7,10 @@ export const Route = createFileRoute("/export")({
       { title: "Reports — ShyldX" },
       { name: "description", content: "Download executive, technical, JSON and CEF reports." },
       { property: "og:title", content: "Reports — ShyldX" },
-      { property: "og:description", content: "Download executive, technical, JSON and CEF reports." },
+      {
+        property: "og:description",
+        content: "Download executive, technical, JSON and CEF reports.",
+      },
     ],
   }),
   component: ExportPage,

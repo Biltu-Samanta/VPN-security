@@ -92,6 +92,52 @@ def test_r14_fires_for_fragmented_cisco(tmp_path):
     assert "R14" in evaluate_rules(session).triggered_rules
 
 
+def test_skf_fragments_reassemble_inner_payloads(tmp_path):
+    """RFC 7383 SKF fragments reassemble to recover auth, transport mode, and PFS."""
+    import struct
+
+    from core.ike_parser._transforms import (
+        EXCHANGE_IKE_AUTH,
+        NOTIFY_USE_TRANSPORT_MODE,
+        PAYLOAD_AUTH,
+        PAYLOAD_IDI,
+        PAYLOAD_NOTIFY,
+        PAYLOAD_SA,
+        PAYLOAD_SKF,
+        PAYLOAD_TSI,
+        PAYLOAD_TSR,
+    )
+
+    inner_first, inner_bytes = B._chain(
+        [
+            (PAYLOAD_IDI, B._idi_ipv4()),
+            (PAYLOAD_AUTH, B._auth(1)),  # RSA
+            (PAYLOAD_SA, B._sa_child_esp(dh=19)),
+            (PAYLOAD_TSI, B._ts()),
+            (PAYLOAD_TSR, B._ts()),
+            (PAYLOAD_NOTIFY, B._notify(NOTIFY_USE_TRANSPORT_MODE)),
+        ]
+    )
+    mid = len(inner_bytes) // 2
+    frag1_body = B._gph(inner_first, struct.pack(">HH", 1, 2) + inner_bytes[:mid])
+    frag2_body = B._gph(0, struct.pack(">HH", 2, 2) + inner_bytes[mid:])
+    frag1 = (
+        B._ike_header(PAYLOAD_SKF, EXCHANGE_IKE_AUTH, B.FLAG_INITIATOR, 1, 28 + len(frag1_body))
+        + frag1_body
+    )
+    frag2 = (
+        B._ike_header(PAYLOAD_SKF, EXCHANGE_IKE_AUTH, B.FLAG_INITIATOR, 1, 28 + len(frag2_body))
+        + frag2_body
+    )
+
+    msgs = [*B.sa_init_for_preset("aes256gcm_ecp521_pfs"), frag1, frag2]
+    session = parse_ikev2(B.write_pcap(tmp_path / "skf_reasm.pcap", msgs))
+    assert session.ike.fragmented_ike is True
+    assert session.ike.auth_method == "RSA"
+    assert session.ike.mode == "transport"
+    assert session.ike.pfs_status == "enabled"
+
+
 # --------------------------------------------------------------------------- #
 # ESP anti-replay                                                              #
 # --------------------------------------------------------------------------- #

@@ -1,11 +1,12 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { AnomalyList } from "@/components/AnomalyList";
 import { CaptureSpectrum } from "@/components/CaptureSpectrum";
+import { GatewayStatePanel } from "@/components/GatewayStatePanel";
 import { JobPicker } from "@/components/JobPicker";
 import { SessionDrilldown } from "@/components/SessionDrilldown";
 import { SessionTable } from "@/components/SessionTable";
 import { Toolbar } from "@/components/Toolbar";
+import { useJobs } from "@/lib/jobs";
 import {
   filterSessions,
   page as pageOf,
@@ -33,7 +34,8 @@ const control =
   "rounded-md border border-separator bg-surface-raised px-2.5 py-1.5 text-[length:var(--text-footnote)] text-label";
 
 export default function SessionsPage() {
-  const { job, sessions, anomalies, loading, error } = useSessions();
+  const { reload: reloadJobs } = useJobs();
+  const { job, sessions, anomalies, loading, error, reload: reloadSessions } = useSessions();
   const [showAnomalies, setShowAnomalies] = useState(true);
   const [filters, setFilters] = useState<Filters>({});
   const [sort, setSort] = useState<SortKey>("risk");
@@ -118,7 +120,9 @@ export default function SessionsPage() {
           data-testid="filter-ike-version"
           aria-label="IKE version"
           value={effectiveFilters.ikeVersion ?? ""}
-          onChange={(e) => update({ ikeVersion: (e.target.value || undefined) as Filters["ikeVersion"] })}
+          onChange={(e) =>
+            update({ ikeVersion: (e.target.value || undefined) as Filters["ikeVersion"] })
+          }
           className={control}
         >
           <option value="">Any IKE version</option>
@@ -170,12 +174,24 @@ export default function SessionsPage() {
       <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
         <div className="w-full px-4 py-6 md:px-7">
           {job && (
-            <p data-testid="job-summary" className="mb-4 text-[length:var(--text-footnote)] text-label-secondary">
-              <span className="mono">{job.capture_file}</span> · {job.session_count} sessions ·{" "}
-              {job.stats.packets.toLocaleString()} packets · posture {job.posture_score}/100
-              {job.stats.incomplete_sessions > 0 &&
-                ` · ${job.stats.incomplete_sessions} partial handshake${job.stats.incomplete_sessions === 1 ? "" : "s"}`}
-            </p>
+            <>
+              <p
+                data-testid="job-summary"
+                className="mb-3 text-[length:var(--text-footnote)] text-label-secondary"
+              >
+                <span className="mono">{job.capture_file}</span> · {job.session_count} sessions ·{" "}
+                {job.stats.packets.toLocaleString()} packets · posture {job.posture_score}/100
+                {job.stats.incomplete_sessions > 0 &&
+                  ` · ${job.stats.incomplete_sessions} partial handshake${job.stats.incomplete_sessions === 1 ? "" : "s"}`}
+              </p>
+              <GatewayStatePanel
+                jobId={job.job_id}
+                onImported={async () => {
+                  await reloadJobs();
+                  reloadSessions();
+                }}
+              />
+            </>
           )}
 
           {anomalies.length > 0 && (
@@ -233,7 +249,10 @@ export default function SessionsPage() {
               </p>
             )}
             {error && (
-              <p role="alert" className="py-16 text-center text-[length:var(--text-subhead)] text-critical">
+              <p
+                role="alert"
+                className="py-16 text-center text-[length:var(--text-subhead)] text-critical"
+              >
                 Sessions could not be loaded. {error}
               </p>
             )}

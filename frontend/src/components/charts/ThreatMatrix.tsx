@@ -1,4 +1,3 @@
-
 import { IMPACT, LIKELIHOOD, rampStep, threatMatrix } from "@/lib/charts";
 import type { VPNSession } from "@/lib/types";
 import { cellClass, ChartFrame } from "./ChartFrame";

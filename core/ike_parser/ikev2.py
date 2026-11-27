@@ -65,7 +65,7 @@ from ._transforms import (
     pqc_status,
 )
 from ._vendor_ids import fingerprint_vendor
-from ._wire import IkeMessage, Proposal, decode_message
+from ._wire import IkeMessage, Payload, Proposal, _try_frame_chain, decode_message
 
 _ZERO_SPI = b"\x00" * 8
 
@@ -274,7 +274,73 @@ def _child_sa_payload(msg: IkeMessage):
     return None
 
 
+def _reassemble_skf(messages: list[IkeMessage]) -> list[IkeMessage]:
+    """Reassemble RFC 7383 SKF (type 53) fragments when all parts arrived.
+
+    Preserves the SKF marker payload so ``fragmented_ike`` stays True while
+    exposing any plaintext/key-logged inner payloads (e.g. SA, CERT, AUTH)
+    across the reassembled chain.
+    """
+    groups: dict[tuple[bytes, bytes, int, int, bool], list[tuple[int, IkeMessage, Payload]]] = {}
+    for idx, msg in enumerate(messages):
+        skf = msg.first(PAYLOAD_SKF, deep=False)
+        if skf is not None and skf.frag_num and skf.frag_total:
+            key = (
+                msg.initiator_spi,
+                msg.responder_spi,
+                msg.exchange_type,
+                msg.message_id,
+                msg.is_response,
+            )
+            groups.setdefault(key, []).append((idx, msg, skf))
+
+    if not groups:
+        return messages
+
+    replacements: dict[int, IkeMessage] = {}
+    skip: set[int] = set()
+    for items in groups.values():
+        total = items[0][2].frag_total or 0
+        by_num = {skf.frag_num: (idx, msg, skf) for idx, msg, skf in items if skf.frag_num}
+        if total < 1 or any(n not in by_num for n in range(1, total + 1)):
+            continue
+        ordered = [by_num[n] for n in range(1, total + 1)]
+        combined = b"".join(skf.frag_data for _idx, _msg, skf in ordered)
+        first_next = next(
+            (skf.skf_next_payload for _idx, _msg, skf in ordered if skf.skf_next_payload),
+            0,
+        )
+        inner = _try_frame_chain(combined, first_next)
+        if inner is None:
+            continue
+
+        first_idx, first_msg, first_skf = ordered[0]
+        # Keep the SKF marker so fragmented_ike remains flagged, plus recovered payloads.
+        marker = Payload(type=PAYLOAD_SKF, critical=first_skf.critical, raw=first_skf.raw)
+        replacements[first_idx] = IkeMessage(
+            initiator_spi=first_msg.initiator_spi,
+            responder_spi=first_msg.responder_spi,
+            next_payload=first_next,
+            version=first_msg.version,
+            exchange_type=first_msg.exchange_type,
+            flags=first_msg.flags,
+            message_id=first_msg.message_id,
+            length=sum(m.length for _i, m, _s in ordered),
+            payloads=[marker, *inner],
+        )
+        for idx, _msg, _skf in ordered[1:]:
+            skip.add(idx)
+
+    out: list[IkeMessage] = []
+    for idx, msg in enumerate(messages):
+        if idx in skip:
+            continue
+        out.append(replacements.get(idx, msg))
+    return out
+
+
 def _analyse(messages: list[IkeMessage], ctx: dict) -> VPNSession:
+    messages = _reassemble_skf(messages)
     init_spi = messages[0].initiator_spi
     resp_spi = next((m.responder_spi for m in messages if m.responder_spi != _ZERO_SPI), _ZERO_SPI)
 

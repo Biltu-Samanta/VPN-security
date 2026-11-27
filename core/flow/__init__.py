@@ -25,17 +25,31 @@ import os
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from .features import FEATURE_NAMES, Packet, feature_vector
+from .features import (
+    DURATION_VOLUME_FEATURES,
+    FEATURE_NAMES,
+    MODEL_FEATURE_NAMES,
+    Packet,
+    feature_vector,
+    windowed_feature_slices,
+    windowed_feature_vectors,
+)
 
 __all__ = [
     "busiest_flow",
     "extract_features",
     "extract_features_by_flow",
     "extract_flows",
+    "flow_slices_from_esp",
+    "flow_windows_from_esp",
     "flows_from_esp",
     "Flow",
     "feature_vector",
+    "windowed_feature_slices",
+    "windowed_feature_vectors",
+    "DURATION_VOLUME_FEATURES",
     "FEATURE_NAMES",
+    "MODEL_FEATURE_NAMES",
     "Packet",
 ]
 
@@ -121,6 +135,32 @@ def flows_from_esp(esp) -> dict[str, Flow]:
         packets.setdefault(key, []).append(pkt)
         peers.setdefault(key, pair)
     return {spi: Flow(feature_vector(pkts), peers[spi]) for spi, pkts in packets.items()}
+
+
+def flow_slices_from_esp(
+    esp, *, window_sec: float = 5.0, min_packets: int = 5
+) -> dict[str, list[tuple[float, dict[str, float]]]]:
+    """Fixed-duration ``(offset_sec, features)`` slices per ESP SA, keyed by SPI hex."""
+    packets: dict[str, list[Packet]] = {}
+    for spi, _pair, pkt in _to_packets(list(esp)):
+        key = f"{spi:08x}" if spi is not None else "unknown"
+        packets.setdefault(key, []).append(pkt)
+    return {
+        spi: windowed_feature_slices(pkts, window_sec=window_sec, min_packets=min_packets)
+        for spi, pkts in packets.items()
+    }
+
+
+def flow_windows_from_esp(
+    esp, *, window_sec: float = 5.0, min_packets: int = 5
+) -> dict[str, list[dict[str, float]]]:
+    """Fixed-duration feature windows per ESP SA, keyed by SPI hex."""
+    return {
+        spi: [fv for _offset, fv in slices]
+        for spi, slices in flow_slices_from_esp(
+            esp, window_sec=window_sec, min_packets=min_packets
+        ).items()
+    }
 
 
 def busiest_flow(flows: dict[str, Flow], peers: frozenset[str] | None = None) -> Flow | None:

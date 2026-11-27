@@ -1,7 +1,19 @@
-
 import { AnomalyList } from "@/components/AnomalyList";
+import { WhatIfSimulator } from "@/components/WhatIfSimulator";
 import { SEVERITY_COLOR } from "@/lib/severity";
-import type { AnomalyEvent, VPNSession } from "@/lib/types";
+import type { AnomalyEvent, ComplianceResult, ExposureSignal, VPNSession } from "@/lib/types";
+
+const COMPLIANCE_LABEL: Record<ComplianceResult["status"], { text: string; color: string }> = {
+  pass: { text: "Pass", color: "var(--severity-low)" },
+  fail: { text: "Fail", color: "var(--severity-critical)" },
+  not_assessed: { text: "Unassessed", color: "var(--label-tertiary)" },
+};
+
+const EXPOSURE_COLOR: Record<ExposureSignal["level"], string> = {
+  High: "var(--severity-critical)",
+  Med: "var(--severity-high)",
+  Low: "var(--severity-low)",
+};
 
 /** Set by the pipeline when a session's peers carried no ESP to measure. */
 export const NO_ESP = "no-esp-observed";
@@ -29,7 +41,10 @@ const IKE_FIELDS: [label: string, read: (s: VPNSession) => string][] = [
     (s) => (s.ike.anti_replay === null ? "not observed" : s.ike.anti_replay ? "on" : "off"),
   ],
   ["Vendor", (s) => s.ike.vendor],
-  ["First seen", (s) => (s.timestamp ? s.timestamp.replace("T", " ").slice(0, 19) + " UTC" : "unknown")],
+  [
+    "First seen",
+    (s) => (s.timestamp ? s.timestamp.replace("T", " ").slice(0, 19) + " UTC" : "unknown"),
+  ],
   [
     "IKE frames",
     (s) =>
@@ -127,9 +142,9 @@ export function SessionDrilldown({
 
       {!session.ike.capture_complete && (
         <p className="border-b border-separator px-5 py-3 text-[length:var(--text-footnote)] text-medium">
-          Partial decode. The capture did not include the full handshake, so any parameter it
-          never revealed reads <span className="mono">unknown</span> and is not scored — nothing
-          here is a guess passed off as an observation.
+          Partial decode. The capture did not include the full handshake, so any parameter it never
+          revealed reads <span className="mono">unknown</span> and is not scored — nothing here is a
+          guess passed off as an observation.
         </p>
       )}
 
@@ -158,7 +173,99 @@ export function SessionDrilldown({
             </div>
           ))}
         </dl>
+        {session.ike.gateway_fields.length > 0 && (
+          <p className="mt-3 text-[length:var(--text-caption)] text-label-tertiary">
+            Filled from gateway state:{" "}
+            <span className="mono text-label-secondary">
+              {session.ike.gateway_fields.join(", ")}
+            </span>
+          </p>
+        )}
+        {session.ike.gateway_mismatches.length > 0 && (
+          <div
+            data-testid="gateway-mismatches"
+            className="mt-3 rounded-lg border border-critical/30 bg-surface-raised p-3 text-[length:var(--text-caption)]"
+          >
+            <p className="font-medium text-critical">Gateway config drift detected</p>
+            <ul className="mt-1 list-disc pl-4 text-label-secondary">
+              {session.ike.gateway_mismatches.map((mismatch) => (
+                <li key={mismatch} className="mono">
+                  {mismatch}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
+
+      <WhatIfSimulator session={session} jobId={jobId} />
+
+      {assessment.compliance.length > 0 && (
+        <section data-testid="compliance-section" className="border-b border-separator px-5 py-4">
+          <h3 className="text-[length:var(--text-subhead)] font-semibold">Compliance baselines</h3>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {assessment.compliance.map((item) => {
+              const badge = COMPLIANCE_LABEL[item.status];
+              return (
+                <li
+                  key={item.baseline_id}
+                  className="rounded-lg border border-separator bg-surface-raised px-3 py-2 text-[length:var(--text-caption)]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-label">{item.name}</span>
+                    <span className="mono shrink-0 font-medium" style={{ color: badge.color }}>
+                      {badge.text}
+                    </span>
+                  </div>
+                  {item.violations.length > 0 && (
+                    <p className="mono mt-1 text-critical">
+                      Violated: {item.violations.join(", ")}
+                    </p>
+                  )}
+                  {item.violations.length === 0 && item.unassessed.length > 0 && (
+                    <p className="mt-1 text-label-tertiary">
+                      Unassessed: {item.unassessed.join(", ")}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {assessment.metadata_exposure && (
+        <section data-testid="metadata-exposure" className="border-b border-separator px-5 py-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-[length:var(--text-subhead)] font-semibold">Metadata exposure</h3>
+            <span
+              className="mono text-[length:var(--text-footnote)] font-medium"
+              style={{ color: EXPOSURE_COLOR[assessment.metadata_exposure.level] }}
+            >
+              {assessment.metadata_exposure.score} / 100 · {assessment.metadata_exposure.level}
+            </span>
+          </div>
+          {assessment.metadata_exposure.signals.length === 0 ? (
+            <p className="mt-2 text-[length:var(--text-footnote)] text-label-secondary">
+              No passive side-channel exposure signals scored.
+            </p>
+          ) : (
+            <ul className="mt-3 flex flex-col gap-2">
+              {assessment.metadata_exposure.signals.map((sig) => (
+                <li key={sig.signal} className="text-[length:var(--text-caption)]">
+                  <span
+                    className="mono mr-2 font-medium"
+                    style={{ color: EXPOSURE_COLOR[sig.level] }}
+                  >
+                    [{sig.level}]
+                  </span>
+                  <span className="text-label-secondary">{sig.detail}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section className="border-b border-separator px-5 py-4">
         <h3 className="text-[length:var(--text-subhead)] font-semibold">
@@ -212,6 +319,47 @@ export function SessionDrilldown({
         <p className="mt-1 text-[length:var(--text-caption)] text-label-tertiary">
           ESP stays encrypted. The traffic type above is inferred from these numbers alone.
         </p>
+        {prediction.timeline &&
+          prediction.timeline.length > 1 &&
+          (() => {
+            const timeline = prediction.timeline;
+            const maxPps = Math.max(1, ...timeline.map((w) => w.rate_pps));
+            return (
+              <div data-testid="traffic-timeline" className="mt-3 mb-4">
+                <p className="mb-1.5 text-[length:var(--text-caption)] text-label-secondary">
+                  Tunnel activity timeline (5s slices)
+                </p>
+                <div className="flex h-7 gap-0.5 overflow-hidden rounded-md border border-separator bg-surface-raised p-0.5">
+                  {timeline.map((w) => {
+                    const pct = Math.max(18, Math.round((w.rate_pps / maxPps) * 100));
+                    const label = `${w.offset_sec}s: ${w.predicted_type} (${Math.round(w.confidence * 100)}%) · ${w.pkt_total} pkts · ${w.rate_pps.toFixed(1)} pps · up/down ${w.dir_ratio.toFixed(1)}`;
+                    const bg =
+                      w.dir_ratio >= 3 && w.rate_pps >= 30
+                        ? "var(--severity-high)"
+                        : w.abstained
+                          ? "var(--label-tertiary)"
+                          : "var(--signal)";
+                    return (
+                      <div
+                        key={w.offset_sec}
+                        title={label}
+                        className="flex flex-1 items-end rounded-sm bg-surface"
+                      >
+                        <div
+                          className="w-full rounded-sm opacity-85"
+                          style={{ height: `${pct}%`, background: bg }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-1 flex justify-between text-[10px] text-label-tertiary">
+                  <span>0s</span>
+                  <span>{(timeline[timeline.length - 1]?.offset_sec ?? 0) + 5}s</span>
+                </div>
+              </div>
+            );
+          })()}
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-[length:var(--text-footnote)]">
           {Object.entries(session.flow_features).map(([key, value]) => (
             <div key={key} className="contents">

@@ -84,9 +84,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "ShyldX — IPsec VPN Security Analyzer" },
-      { name: "description", content: "IPsec VPN protocol analyzer and security assessment console." },
-            { property: "og:title", content: "ShyldX" },
-      { property: "og:description", content: "IPsec VPN protocol analyzer and security assessment console." },
+      {
+        name: "description",
+        content: "IPsec VPN protocol analyzer and security assessment console.",
+      },
+      { property: "og:title", content: "ShyldX" },
+      {
+        property: "og:description",
+        content: "IPsec VPN protocol analyzer and security assessment console.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

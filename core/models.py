@@ -118,6 +118,19 @@ class FlowFeatures(BaseModel):
     rate_pps: float = 0.0
 
 
+class TrafficWindow(BaseModel):
+    """One fixed-duration slice of an ESP tunnel's activity."""
+
+    offset_sec: float = 0.0
+    duration_sec: float = 0.0
+    predicted_type: Literal["VoIP", "Video", "Web", "Email", "ICMP", "Chat", "Other"] = "Other"
+    confidence: float = 0.0
+    abstained: bool = False
+    rate_pps: float = 0.0
+    dir_ratio: float = 0.0
+    pkt_total: int = 0
+
+
 class TrafficPrediction(BaseModel):
     """Stage 4b output: traffic type inferred from ESP metadata side-channels."""
 
@@ -130,6 +143,8 @@ class TrafficPrediction(BaseModel):
     # Features that pushed this prediction hardest (largest first) -- which
     # side-channels gave the tunnel away. Empty when nothing was predicted.
     top_features: list["FeatureContribution"] = Field(default_factory=list)
+    # Chronological 5-second slices for per-tunnel timeline & spike/beacon analysis.
+    timeline: list[TrafficWindow] = Field(default_factory=list)
 
 
 class FeatureContribution(BaseModel):

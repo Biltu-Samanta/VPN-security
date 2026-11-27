@@ -43,9 +43,15 @@ def stats() -> dict:
         label = json.loads(path.read_text())
         counts[label["traffic_class"]] += 1
         c = label["config"]
-        cell = (c["encryption"] + c["integrity"], c["dh_group"], c["pfs_status"], c["ip_version"], c["mode"])
+        cell = (
+            c["encryption"] + c["integrity"],
+            c["dh_group"],
+            c["pfs_status"],
+            c["ip_version"],
+            c["mode"],
+        )
         cells.add(cell)
-        for axis, value in zip(axes, cell):
+        for axis, value in zip(axes, cell, strict=True):
             axes[axis].add(value)
     rules = sum(
         1

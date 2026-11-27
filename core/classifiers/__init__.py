@@ -20,6 +20,8 @@ import functools
 import logging
 from pathlib import Path
 
+from core.flow.features import DURATION_VOLUME_FEATURES
+
 from .protocol import ProtocolClassifier, structural_features
 from .traffic import TrafficClassifier
 
@@ -27,6 +29,8 @@ log = logging.getLogger(__name__)
 
 __all__ = [
     "predict_traffic_type",
+    "predict_traffic_windows",
+    "predict_flow_traffic",
     "predict_ike_params",
     "predict_mode",
     "TrafficClassifier",
@@ -119,6 +123,104 @@ def predict_traffic_type(features: dict) -> dict:
         "abstained": confidence < ABSTAIN_BELOW,
         "top_features": clf.explain(features, label),
     }
+
+
+def predict_traffic_windows(windows: list[dict]) -> dict:
+    """Aggregate class probabilities across fixed-duration ESP slices.
+
+    Averaging probabilities over 5-second windows keeps long captures from
+    collapsing to a capture-duration shortcut and smooths out short spikes.
+    """
+    clf = _model()
+    if clf is None or not windows:
+        return dict(_UNTRAINED)
+
+    totals = {cls: 0.0 for cls in clf.classes}
+    per_window_win_prob: list[float] = []
+    probas = [clf.predict_proba(w) for w in windows]
+    for p in probas:
+        for cls, val in p.items():
+            totals[cls] = totals.get(cls, 0.0) + val
+
+    n = float(len(probas))
+    mean_proba = {cls: val / n for cls, val in totals.items()}
+    label = max(mean_proba, key=mean_proba.get)
+    confidence = round(mean_proba[label], 4)
+
+    for p in probas:
+        per_window_win_prob.append(p.get(label, 0.0))
+    rep_idx = max(range(len(windows)), key=lambda i: per_window_win_prob[i])
+
+    return {
+        "predicted_type": label,
+        "confidence": confidence,
+        "model_version": clf.model_version,
+        "abstained": confidence < ABSTAIN_BELOW,
+        "top_features": clf.explain(windows[rep_idx], label),
+    }
+
+
+def predict_flow_traffic(
+    features: dict,
+    windows: list[dict] | None = None,
+    slices: list[tuple[float, dict]] | None = None,
+) -> dict:
+    """Run windowed prediction for duration-invariant models, or single-vector
+    prediction for legacy full-flow models that still read ``flow_duration_sec``.
+
+    When ``slices`` (5-second ``(offset_sec, fv)`` pairs) are supplied, also
+    emits a chronological ``timeline`` so the UI and anomaly detectors see
+    per-slice activity inside the tunnel.
+    """
+    clf = _model()
+    if clf is None:
+        out = dict(_UNTRAINED)
+        if slices:
+            out["timeline"] = [
+                {
+                    "offset_sec": offset,
+                    "duration_sec": fv.get("flow_duration_sec", 0.0),
+                    "predicted_type": "Other",
+                    "confidence": 0.0,
+                    "abstained": True,
+                    "rate_pps": fv.get("rate_pps", 0.0),
+                    "dir_ratio": fv.get("dir_ratio", 0.0),
+                    "pkt_total": int(fv.get("pkt_total", 0)),
+                }
+                for offset, fv in slices
+            ]
+        return out
+
+    uses_duration = bool(set(clf.feature_names) & set(DURATION_VOLUME_FEATURES))
+    win_dicts = [fv for _offset, fv in slices] if slices else windows
+    result = (
+        predict_traffic_windows(win_dicts)
+        if (not uses_duration and win_dicts)
+        else predict_traffic_type(features)
+    )
+    if slices:
+        timeline = []
+        for offset, fv in slices:
+            if not uses_duration:
+                label, conf = clf.predict(fv)
+                abstained = conf < ABSTAIN_BELOW
+            else:
+                label, conf = result["predicted_type"], result["confidence"]
+                abstained = bool(result.get("abstained", False))
+            timeline.append(
+                {
+                    "offset_sec": offset,
+                    "duration_sec": fv.get("flow_duration_sec", 0.0),
+                    "predicted_type": label,
+                    "confidence": conf,
+                    "abstained": abstained,
+                    "rate_pps": fv.get("rate_pps", 0.0),
+                    "dir_ratio": fv.get("dir_ratio", 0.0),
+                    "pkt_total": int(fv.get("pkt_total", 0)),
+                }
+            )
+        result["timeline"] = timeline
+    return result
 
 
 def model_info() -> dict:
