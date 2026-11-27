@@ -79,14 +79,23 @@ jobs:
       - name: Start the backend
         run: |
           VAULTSCOPE_DB=$RUNNER_TEMP/e2e.sqlite VAULTSCOPE_CAPTURE_DIR=$RUNNER_TEMP/captures \
-            nohup uvicorn api.main:app --host 127.0.0.1 --port 8000 > $RUNNER_TEMP/api.log 2>&1 &
-      - uses: cypress-io/github-action@v6
+            nohup uvicorn api.main:app --host 127.0.0.1 --port 8000 > $RUNNER_TEMP/api.log 2>&1 </dev/null &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/health >/dev/null; then
+              echo "Backend is healthy"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat $RUNNER_TEMP/api.log
+          exit 1
+      - uses: cypress-io/github-action@v7
         with:
           working-directory: frontend
           install-command: npm ci && npm install --no-save cypress@^15
           build: npm run build
           start: PORT=3000 node .output/server/index.mjs
-          wait-on: "http://localhost:3000, http://127.0.0.1:8000/health"
+          wait-on: "http-get://127.0.0.1:3000, http-get://127.0.0.1:8000/health"
         env:
           VITE_API_BASE: http://127.0.0.1:8000
           NITRO_PRESET: node-server
