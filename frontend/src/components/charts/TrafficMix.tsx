@@ -1,3 +1,4 @@
+
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { TRAFFIC_COLOR, trafficMix } from "@/lib/charts";
 import type { VPNSession } from "@/lib/types";
@@ -12,8 +13,7 @@ export function TrafficMix({ sessions }: { sessions: VPNSession[] }) {
   // Without a trained model every session comes back "Other" at zero
   // confidence. Saying so beats drawing a confident-looking donut of one slice.
   const untrained =
-    sessions.length > 0 &&
-    sessions.every((s) => s.traffic_prediction.model_version === "untrained");
+    sessions.length > 0 && sessions.every((s) => s.traffic_prediction.model_version === "untrained");
   // Sessions whose peers carried no ESP were never classified (trafficMix skips them).
   const withoutEsp = sessions.filter(
     (s) => s.traffic_prediction.model_version === "no-esp-observed",

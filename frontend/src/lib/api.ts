@@ -7,10 +7,7 @@
 
 import type {
   AnomalyEvent,
-  AuditEntry,
-  AuditVerifyResponse,
   CaptureInterface,
-  GatewayStateResponse,
   Health,
   IngestResult,
   JobSummary,
@@ -19,14 +16,13 @@ import type {
   Rule,
   SessionDiff,
   Severity,
-  SimulateRequest,
-  SimulateResponse,
   VPNSession,
 } from "./types";
 
-export const API_BASE = (
-  (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://127.0.0.1:8001"
-).replace(/\/$/, "");
+export const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? "http://127.0.0.1:8001").replace(
+  /\/$/,
+  "",
+);
 
 export class ApiError extends Error {
   constructor(
@@ -86,7 +82,8 @@ export function ingest(file: File): Promise<IngestResult> {
 
 export const listSessions = (
   params: { severity?: Severity; job_id?: string; limit?: number; offset?: number } = {},
-) => request<VPNSession[]>(`/sessions${query(params)}`);
+) =>
+  request<VPNSession[]>(`/sessions${query(params)}`);
 
 export const getSession = (sessionId: string) =>
   request<VPNSession>(`/session/${encodeURIComponent(sessionId)}`);
@@ -97,7 +94,8 @@ export const listEvents = (
 
 export const listJobs = () => request<JobSummary[]>("/jobs");
 
-export const getJob = (jobId: string) => request<JobSummary>(`/jobs/${encodeURIComponent(jobId)}`);
+export const getJob = (jobId: string) =>
+  request<JobSummary>(`/jobs/${encodeURIComponent(jobId)}`);
 
 /**
  * The operator token, when the backend sets SHYLDX_API_TOKEN. Only deleting
@@ -134,8 +132,7 @@ export const deleteJob = (jobId: string) =>
   });
 
 /** The capture a job analysed; evidence frame numbers index into this file. */
-export const captureUrl = (jobId: string) =>
-  `${API_BASE}/jobs/${encodeURIComponent(jobId)}/capture`;
+export const captureUrl = (jobId: string) => `${API_BASE}/jobs/${encodeURIComponent(jobId)}/capture`;
 
 export const listRules = () => request<Rule[]>("/rules");
 
@@ -144,9 +141,7 @@ export const liveStatus = () => request<LiveStatus>("/live/status");
 export const liveInterfaces = () => request<CaptureInterface[]>("/live/interfaces");
 
 export const liveStart = (
-  body:
-    | { source: "replay"; job_id?: string; speed?: number }
-    | { source: "interface"; interface: string },
+  body: { source: "replay"; job_id?: string; speed?: number } | { source: "interface"; interface: string },
 ) => {
   const init = json(body);
   return request<LiveStatus>("/live/start", {
@@ -159,30 +154,6 @@ export const liveStop = () => request<LiveStatus>("/live/stop", { method: "POST"
 
 export const diffJobs = (baseJob: string, compareJob: string) =>
   request<SessionDiff>(`/sessions/diff${query({ base_job: baseJob, compare_job: compareJob })}`);
-
-export const simulateSession = (body: SimulateRequest) =>
-  request<SimulateResponse>("/simulate", json(body));
-
-export function importGatewayState(
-  jobId: string,
-  fileOrText: File | string,
-): Promise<GatewayStateResponse> {
-  const body = new FormData();
-  const file =
-    typeof fileOrText === "string"
-      ? new File([fileOrText], "gateway-state.txt", { type: "text/plain" })
-      : fileOrText;
-  body.append("file", file);
-  return request<GatewayStateResponse>(`/jobs/${encodeURIComponent(jobId)}/gateway-state`, {
-    method: "POST",
-    body,
-  });
-}
-
-export const listAudit = (jobId?: string) =>
-  request<AuditEntry[]>(`/audit${query({ job_id: jobId })}`);
-
-export const verifyAudit = () => request<AuditVerifyResponse>("/audit/verify");
 
 export type ReportType = "executive" | "technical" | "json" | "cef";
 

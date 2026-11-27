@@ -8,8 +8,7 @@ export function useTheme() {
   const [theme, setTheme] = useState<Theme>("light");
   useEffect(() => {
     const saved = localStorage.getItem(KEY) as Theme | null;
-    const initial =
-      saved ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const initial = saved ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     setTheme(initial);
   }, []);
   useEffect(() => {

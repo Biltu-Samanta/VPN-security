@@ -1,6 +1,14 @@
 # Roadmap
-
 - [x] Sidebar layout redesign
 - [x] Minimal Apple-like style, technical font, dark/light theme, modern charts, responsive
 - [x] Remove the right-hand capture history panel
 - [x] Sessions listed as stacked cards instead of a wide table
+- [x] Black Overview chart panels in a responsive two-column layout
+- [x] Integrate and verify HoldButton for capture deletion
+- [x] Apply encrypted text to the selected Analyse paragraph
+- [x] Apply and verify spotlight only on the selected content background
+- [x] Remove the glass effect from the selected main panel and restore its original background
+- [x] Uiverse dark/light theme switch in the sidebar and mobile header
+- [x] Transparent glass effect on the capture drop box
+- [x] Uiverse square loader while a capture is being analysed
+- [x] Skeleton loading screens for the sessions list, overview dashboard, endpoints canvas and live stream

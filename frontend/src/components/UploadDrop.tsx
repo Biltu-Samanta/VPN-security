@@ -1,10 +1,15 @@
+
+import { FolderButton } from "./FolderButton";
+import { LoaderSquares } from "./LoaderSquares";
 import { useAppRouter as useRouter } from "@/lib/nav";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ingest } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
 
 type State =
-  { kind: "idle" } | { kind: "uploading"; name: string } | { kind: "failed"; why: string };
+  | { kind: "idle" }
+  | { kind: "uploading"; name: string }
+  | { kind: "failed"; why: string };
 
 /** P4-T2: drop a pcap, watch it analyse, land on the sessions it produced. */
 export function UploadDrop() {
@@ -13,11 +18,6 @@ export function UploadDrop() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [over, setOver] = useState(false);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setReady(true);
-  }, []);
 
   async function analyse(file: File) {
     setState({ kind: "uploading", name: file.name });
@@ -37,7 +37,6 @@ export function UploadDrop() {
     <div className="mx-auto max-w-[62ch]">
       <div
         data-testid="pcap-drop"
-        data-ready={ready ? "true" : undefined}
         onDragOver={(e) => {
           e.preventDefault();
           setOver(true);
@@ -49,24 +48,24 @@ export function UploadDrop() {
           const file = e.dataTransfer.files[0];
           if (file) void analyse(file);
         }}
-        className={`rounded-2xl border border-dashed p-6 text-center transition-colors md:p-12 ${
+        className={`rounded-2xl border border-dashed p-6 text-center transition-colors md:p-12 backdrop-blur-xl backdrop-saturate-150 ${
           over
             ? "border-accent bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]"
-            : "border-separator bg-surface"
+            : "border-glass-edge bg-glass-tint"
         }`}
       >
         <p className="text-[length:var(--text-title-3)] font-semibold tracking-tight">
           Drop a capture here
         </p>
 
-        <button
-          type="button"
+        <FolderButton
+          className="mt-6 text-[11px] sm:text-[13px]"
+          title={busy ? "Analysing" : "Choose a capture"}
+          subtitle=".pcap · .pcapng · .cap"
+          open={over || busy}
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          className="mt-6 rounded-lg bg-accent px-4 py-2 text-[length:var(--text-subhead)] font-medium text-on-accent transition-colors hover:bg-[var(--accent-pressed)] disabled:opacity-40"
-        >
-          {busy ? "Analysing" : "Choose a capture"}
-        </button>
+        />
 
         <input
           ref={inputRef}
@@ -78,20 +77,17 @@ export function UploadDrop() {
             if (file) void analyse(file);
           }}
         />
-      </div>
 
-      {busy && (
-        <div data-testid="upload-progress" role="status" className="mt-5">
-          <div className="flex items-baseline justify-between text-[length:var(--text-footnote)]">
-            <span className="text-label-secondary">Reconstructing handshakes</span>
-            <span className="mono text-label-tertiary">{state.name}</span>
+        {busy && (
+          <div data-testid="upload-progress" className="mt-6">
+            <LoaderSquares className="text-[11px]" label={`Analysing ${state.name}`} />
+            <div className="mt-3 flex items-baseline justify-center gap-2 text-[length:var(--text-footnote)]">
+              <span className="text-label-secondary">Reconstructing handshakes</span>
+              <span className="mono text-label-tertiary">{state.name}</span>
+            </div>
           </div>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-raised">
-            {/* Indeterminate: the backend analyses in one pass and reports no progress. */}
-            <div className="h-full w-1/3 animate-[slide_1.1s_ease-in-out_infinite] rounded-full bg-accent" />
-          </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {state.kind === "failed" && (
         <p role="alert" className="mt-5 text-[length:var(--text-subhead)] text-critical">
@@ -99,7 +95,6 @@ export function UploadDrop() {
         </p>
       )}
 
-      <style>{`@keyframes slide { 0% { transform: translateX(-100%) } 100% { transform: translateX(300%) } }`}</style>
     </div>
   );
 }

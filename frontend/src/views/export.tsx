@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { FuzzyButton, FuzzyLink } from "@/components/FuzzyButton";
+
+import { useState } from "react";
 import { Toolbar } from "@/components/Toolbar";
 import { JobPicker } from "@/components/JobPicker";
-import { captureUrl, listAudit, requestReport, verifyAudit, type ReportType } from "@/lib/api";
+import { captureUrl, requestReport, type ReportType } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
-import type { AuditEntry, AuditVerifyResponse } from "@/lib/types";
 
 const REPORTS: { type: ReportType; title: string; note: string }[] = [
   {
@@ -34,31 +35,6 @@ export default function ExportPage() {
   const { current, jobs } = useJobs();
   const jobId = current?.job_id ?? "";
   const [status, setStatus] = useState<Status>({});
-  const [auditCheck, setAuditCheck] = useState<AuditVerifyResponse | null>(null);
-  const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
-  const [auditError, setAuditError] = useState<string>();
-  const [verifying, setVerifying] = useState(false);
-
-  const loadAudit = useCallback(async () => {
-    setVerifying(true);
-    setAuditError(undefined);
-    try {
-      const [verifyRes, entries] = await Promise.all([
-        verifyAudit(),
-        listAudit(jobId || undefined),
-      ]);
-      setAuditCheck(verifyRes);
-      setAuditEntries(entries);
-    } catch (error) {
-      setAuditError((error as Error).message);
-    } finally {
-      setVerifying(false);
-    }
-  }, [jobId]);
-
-  useEffect(() => {
-    void loadAudit();
-  }, [loadAudit]);
 
   async function build(type: ReportType) {
     setStatus((s) => ({ ...s, [type]: { state: "building", detail: "" } }));
@@ -103,15 +79,14 @@ export default function ExportPage() {
                     <p className="mt-1 text-[length:var(--text-footnote)] text-label-secondary">
                       {note}
                     </p>
-                    <button
-                      type="button"
+                    <FuzzyButton
                       data-testid={`export-${type}`}
                       disabled={current?.state === "building"}
                       onClick={() => void build(type)}
-                      className="mt-4 self-start rounded-lg bg-accent px-3.5 py-1.5 text-[length:var(--text-footnote)] font-medium text-on-accent hover:bg-[var(--accent-pressed)] disabled:opacity-40"
+                      className="mt-4 self-start"
                     >
                       {current?.state === "building" ? "Building" : "Build and download"}
-                    </button>
+                    </FuzzyButton>
                     {current?.state === "ready" && (
                       <a
                         data-testid={`download-${type}`}
@@ -124,10 +99,7 @@ export default function ExportPage() {
                       </a>
                     )}
                     {current?.state === "failed" && (
-                      <p
-                        role="alert"
-                        className="mt-2 text-[length:var(--text-caption)] text-critical"
-                      >
+                      <p role="alert" className="mt-2 text-[length:var(--text-caption)] text-critical">
                         {title} could not be built. {current.detail}
                       </p>
                     )}
@@ -143,87 +115,18 @@ export default function ExportPage() {
                     The exact pcap this job analysed. Every evidence frame number in the reports
                     indexes into this file — open it in Wireshark to verify.
                   </p>
-                  <a
+                  <FuzzyLink
                     data-testid="export-capture"
                     href={captureUrl(jobId)}
-                    className="mt-4 self-start rounded-lg border border-separator bg-surface-raised px-3.5 py-1.5 text-[length:var(--text-footnote)] font-medium text-label hover:bg-surface-control"
+                    className="mt-4 self-start"
                   >
                     Download capture
-                  </a>
+                  </FuzzyLink>
                 </li>
               )}
             </ul>
           </>
         )}
-
-        <section
-          data-testid="audit-panel"
-          className="mt-8 max-w-4xl rounded-xl border border-separator bg-surface p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-[length:var(--text-headline)] font-semibold tracking-tight">
-                Forensic audit chain
-              </h3>
-              <p className="mt-0.5 text-[length:var(--text-footnote)] text-label-secondary">
-                Hash-chained ledger of every stored capture and analysis digest.
-              </p>
-            </div>
-            <button
-              type="button"
-              data-testid="verify-audit"
-              disabled={verifying}
-              onClick={() => void loadAudit()}
-              className="rounded-lg border border-separator bg-surface-raised px-3 py-1.5 text-[length:var(--text-caption)] font-medium text-label hover:bg-surface-control disabled:opacity-40"
-            >
-              {verifying ? "Verifying…" : "Verify integrity"}
-            </button>
-          </div>
-
-          {auditError && (
-            <p role="alert" className="mt-3 text-[length:var(--text-caption)] text-critical">
-              Could not verify audit log. {auditError}
-            </p>
-          )}
-
-          {auditCheck && (
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-[length:var(--text-caption)]">
-              <span
-                data-testid="audit-status"
-                className={`mono font-medium ${auditCheck.ok ? "text-safe" : "text-critical"}`}
-              >
-                {auditCheck.ok ? "Chain verified" : "Integrity mismatch"}
-              </span>
-              <span className="text-label-secondary">
-                {auditCheck.entries} entr{auditCheck.entries === 1 ? "y" : "ies"}
-              </span>
-              <span className="mono text-label-tertiary">
-                head {auditCheck.head_hash.slice(0, 12)}…
-              </span>
-              {auditCheck.tampered_jobs.length > 0 && (
-                <span className="mono text-critical">
-                  tampered: {auditCheck.tampered_jobs.join(", ")}
-                </span>
-              )}
-            </div>
-          )}
-
-          {auditEntries.length > 0 && (
-            <ul className="mt-3 flex flex-col gap-1.5 border-t border-separator pt-3 text-[length:var(--text-caption)]">
-              {auditEntries.slice(-5).map((entry) => (
-                <li key={entry.seq} className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="mono text-label-secondary">
-                    #{entry.seq} · {entry.job_id.slice(0, 8)}
-                  </span>
-                  <span className="mono text-label-tertiary">
-                    analysis {entry.analysis_sha256.slice(0, 12)}…
-                    {entry.capture_sha256 ? ` · pcap ${entry.capture_sha256.slice(0, 12)}…` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </div>
     </>
   );

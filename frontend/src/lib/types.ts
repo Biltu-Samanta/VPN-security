@@ -72,24 +72,12 @@ export interface FlowFeatures {
 
 export type TrafficType = "VoIP" | "Video" | "Web" | "Email" | "ICMP" | "Chat" | "Other";
 
-export interface TrafficWindow {
-  offset_sec: number;
-  duration_sec: number;
-  predicted_type: TrafficType;
-  confidence: number;
-  abstained: boolean;
-  rate_pps: number;
-  dir_ratio: number;
-  pkt_total: number;
-}
-
 export interface TrafficPrediction {
   predicted_type: TrafficType;
   confidence: number;
   model_version: string;
   abstained: boolean;
   top_features: FeatureContribution[];
-  timeline?: TrafficWindow[];
 }
 
 export interface FeatureContribution {
@@ -279,51 +267,4 @@ export interface SessionDiff {
   added: VPNSession[];
   removed: VPNSession[];
   degraded: DegradedSession[];
-}
-
-export interface SimulateRequest {
-  session_id: string;
-  job_id?: string;
-  encryption?: string;
-  integrity?: string;
-  dh_group?: string;
-  pfs_status?: IkeParams["pfs_status"];
-  version?: IkeParams["version"];
-  aggressive_mode?: boolean;
-  auth_method?: Exclude<IkeParams["auth_method"], null>;
-  pqc_status?: IkeParams["pqc_status"];
-}
-
-export interface SimulateResponse {
-  before: SecurityAssessment;
-  after: SecurityAssessment;
-  changed: Record<string, [unknown, unknown]>;
-  resolved_rules: string[];
-  new_rules: string[];
-}
-
-export interface GatewayStateResponse {
-  records: number;
-  matched_sessions: number;
-  filled: Record<string, number>;
-  mismatches: string[];
-  unmatched_records: Record<string, unknown>[];
-}
-
-export interface AuditEntry {
-  seq: number;
-  job_id: string;
-  recorded_at: string;
-  analysis_sha256: string;
-  capture_sha256: string | null;
-  prev_hash: string;
-  entry_hash: string;
-}
-
-export interface AuditVerifyResponse {
-  ok: boolean;
-  entries: number;
-  head_hash: string;
-  chain_broken_at_seq: number | null;
-  tampered_jobs: string[];
 }

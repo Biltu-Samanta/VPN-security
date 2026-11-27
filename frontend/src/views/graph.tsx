@@ -1,7 +1,9 @@
+
 import { useAppRouter as useRouter } from "@/lib/nav";
 import { useCallback, useMemo } from "react";
 import { JobPicker } from "@/components/JobPicker";
 import { PeerGraph } from "@/components/PeerGraph";
+import { GraphSkeleton } from "@/components/Skeleton";
 import { Toolbar } from "@/components/Toolbar";
 import { peerGraph, SEVERITY_HEX } from "@/lib/charts";
 import { SEVERITY_ORDER } from "@/lib/types";
@@ -49,16 +51,9 @@ export default function GraphPage() {
         </div>
 
         <div className="mt-4 min-h-0 flex-1 rounded-xl border border-separator bg-graph-canvas">
-          {loading && (
-            <p className="p-16 text-center text-[length:var(--text-subhead)] text-graph-label">
-              Loading peers
-            </p>
-          )}
+          {loading && <GraphSkeleton />}
           {error && (
-            <p
-              role="alert"
-              className="p-16 text-center text-[length:var(--text-subhead)] text-critical"
-            >
+            <p role="alert" className="p-16 text-center text-[length:var(--text-subhead)] text-critical">
               Endpoints could not be loaded. {error}
             </p>
           )}

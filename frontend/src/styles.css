@@ -64,6 +64,9 @@
   --color-ink-canvas: var(--ink-canvas);
   --color-ink-label: var(--ink-label);
   --color-ink-label-dim: var(--ink-label-dim);
+  --color-brand-mark: var(--brand-mark);
+  --color-glass-tint: var(--glass-tint);
+  --color-glass-edge: var(--glass-edge);
 
   --font-sans: "Geist", -apple-system, system-ui, sans-serif;
   --font-display: "Geist", -apple-system, system-ui, sans-serif;
@@ -81,6 +84,14 @@
   --surface-control: oklch(0.92 0 0);
   --separator: oklch(0.9 0 0);
   --pill: oklch(1 0 0);
+
+  /* Brand yellow behind the sidebar descriptor word. */
+  --brand-mark: #facc15;
+  --spotlight-shade: #262626;
+
+  /* Transparent glass: the tinted frost on the capture drop box. */
+  --glass-tint: hsl(0 0% 100% / 0.5);
+  --glass-edge: hsl(0 0% 100% / 0.7);
 
   /* Black panels: the peer graph canvas and the remediation text block. */
   --ink-canvas: oklch(0.09 0 0);
@@ -172,11 +183,10 @@
   --signal: oklch(0.7 0.17 255);
   --signal-ink: oklch(0.13 0 0);
   --severity-safe: oklch(0.72 0.17 152);
-  --ramp-1: #f2f2f2;
-  --ramp-2: #c4c4c4;
-  --ramp-3: #8f8f8f;
-  --ramp-4: #5e5e5e;
-  --ramp-5: #3a3a3a;
+  --ramp-1: #f2f2f2; --ramp-2: #c4c4c4; --ramp-3: #8f8f8f; --ramp-4: #5e5e5e; --ramp-5: #3a3a3a;
+  /* Frost goes dark so the glass reads as smoked, not milky. */
+  --glass-tint: hsl(0 0% 100% / 0.07);
+  --glass-edge: hsl(0 0% 100% / 0.18);
   color-scheme: dark;
 }
 
@@ -194,9 +204,7 @@
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  h1,
-  h2,
-  h3 {
+  h1, h2, h3 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
   }
@@ -211,6 +219,23 @@
 .mono {
   font-family: var(--font-mono);
   font-variant-ligatures: none;
+}
+
+/* Overview charts keep a black instrument-panel surface in either theme. */
+.chart-panel {
+  --label-secondary: var(--ink-label);
+  --label-tertiary: var(--ink-label-dim);
+  --surface: var(--ink-canvas);
+  --surface-raised: color-mix(in oklab, var(--ink-label) 9%, var(--ink-canvas));
+  --surface-control: color-mix(in oklab, var(--ink-label) 18%, var(--ink-canvas));
+  --separator: color-mix(in oklab, var(--ink-label) 18%, transparent);
+  --accent: var(--ink-label);
+  --on-accent: var(--ink-canvas);
+  /* A dark panel needs a light shimmer, so the skeleton tokens follow the ink. */
+  --skeleton-fill: color-mix(in oklab, var(--ink-label) 16%, transparent);
+  --skeleton-sheen: color-mix(in oklab, var(--ink-label) 30%, transparent);
+  background: var(--ink-canvas);
+  color: var(--ink-label);
 }
 
 /* The charcoal device frame the whole console sits in. */
@@ -249,21 +274,12 @@
 }
 
 @keyframes slide {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(300%);
-  }
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
 }
 @keyframes pulse-signal {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in oklab, var(--signal) 50%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 8px transparent;
-  }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--signal) 50%, transparent); }
+  50% { box-shadow: 0 0 0 8px transparent; }
 }
 @utility animate-signal {
   animation: pulse-signal 2.2s ease-in-out infinite;
@@ -278,10 +294,7 @@
   background: var(--signal);
   color: var(--signal-ink);
 }
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb {
   background: var(--surface-control);
   border: 3px solid transparent;
@@ -289,11 +302,120 @@
   border-radius: 5px;
 }
 
+
+/* Hover motion: one easing and timing across the console. */
+@layer base {
+  a, button, select, input, summary, [role="button"] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  button:not(:disabled):active, [role="button"]:active, a:active { transform: scale(0.97); }
+  aside nav a:hover { transform: translateX(2px); }
+  [data-testid="session-row"] { transition-duration: 220ms; }
+  [data-testid="session-row"]:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.55); }
+  .chart-panel { transition: transform 220ms cubic-bezier(0.2,0.8,0.2,1), box-shadow 220ms, border-color 220ms; }
+  .chart-panel:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.6); }
+  select:hover, input:hover { border-color: color-mix(in oklab, var(--accent) 45%, var(--separator)); }
+}
+
+/* Skeleton screens: the shape of content that has not arrived yet.
+   Inside @layer utilities so a skeleton's own rounded-* and sizing classes
+   still win, and :where() keeps the base declarations below any of them. */
+:root {
+  --skeleton-fill: color-mix(in oklab, var(--label) 7%, transparent);
+  --skeleton-sheen: color-mix(in oklab, var(--label) 14%, transparent);
+}
+
+@layer utilities {
+  :where(.skeleton) {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--skeleton-fill);
+    border-radius: 0.375rem;
+  }
+  :where(.skeleton)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(90deg, transparent, var(--skeleton-sheen), transparent);
+    animation: skeleton-sheen 1.5s ease-in-out infinite;
+  }
+  /* Black instrument panels: the shimmer has to be light to read at all. */
+  :where(.skeleton-ink) {
+    --skeleton-fill: color-mix(in oklab, var(--ink-label) 16%, transparent);
+    --skeleton-sheen: color-mix(in oklab, var(--ink-label) 30%, transparent);
+  }
+}
+
+@keyframes skeleton-sheen {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* React Bits glass material: theme-aware tint, rims and shadows. */
+:root {
+  --glass-background-1: light-dark(hsl(0 0% 100% / var(--glass-frost, 0)), hsl(0 0% 0% / var(--glass-frost, 0)));
+  --glass-box-shadow-2: 0 0 2px 1px light-dark(color-mix(in oklch, black, transparent 85%), color-mix(in oklch, white, transparent 65%))
+      inset,
+    0 0 10px 4px light-dark(color-mix(in oklch, black, transparent 90%), color-mix(in oklch, white, transparent 85%))
+      inset,
+    0px 4px 16px rgba(17, 17, 26, 0.05),
+    0px 8px 24px rgba(17, 17, 26, 0.05),
+    0px 16px 56px rgba(17, 17, 26, 0.05),
+    0px 4px 16px rgba(17, 17, 26, 0.05) inset,
+    0px 8px 24px rgba(17, 17, 26, 0.05) inset,
+    0px 16px 56px rgba(17, 17, 26, 0.05) inset;
+  --glass-box-shadow-3: 0px 4px 16px rgba(17, 17, 26, 0.05),
+    0px 8px 24px rgba(17, 17, 26, 0.05),
+    0px 16px 56px rgba(17, 17, 26, 0.05);
+  --glass-background-4: light-dark(hsl(0 0% 100% / var(--glass-frost, 0)), hsl(0 0% 0% / var(--glass-frost, 0)));
+  --glass-box-shadow-5: 0 0 2px 1px light-dark(color-mix(in oklch, black, transparent 85%), color-mix(in oklch, white, transparent 65%))
+      inset,
+    0 0 10px 4px light-dark(color-mix(in oklch, black, transparent 90%), color-mix(in oklch, white, transparent 85%))
+      inset,
+    0px 4px 16px rgba(17, 17, 26, 0.05) inset,
+    0px 8px 24px rgba(17, 17, 26, 0.05) inset,
+    0px 16px 56px rgba(17, 17, 26, 0.05) inset;
+  --glass-background-6: light-dark(
+    hsl(0 0% 100% / calc(0.12 + var(--glass-frost, 0) * 0.5)),
+    hsl(0 0% 100% / calc(0.04 + var(--glass-frost, 0) * 0.3))
+  );
+  --glass-box-shadow-7: inset 0 1px 0 0 light-dark(hsl(0 0% 100% / 0.85), hsl(0 0% 100% / 0.3)),
+    inset 0 -1px 0 0 light-dark(hsl(0 0% 100% / 0.35), hsl(0 0% 100% / 0.08)),
+    0 0 2px 1px light-dark(color-mix(in oklch, black, transparent 88%), color-mix(in oklch, white, transparent 72%))
+      inset,
+    0 0 12px 3px light-dark(color-mix(in oklch, white, transparent 72%), color-mix(in oklch, white, transparent 90%))
+      inset,
+    0px 4px 16px rgba(17, 17, 26, 0.06),
+    0px 8px 24px rgba(17, 17, 26, 0.06),
+    0px 16px 56px rgba(17, 17, 26, 0.06);
+  --glass-background-8: linear-gradient(
+    135deg,
+    light-dark(hsl(0 0% 100% / 0.42), hsl(0 0% 100% / 0.14)) 0%,
+    transparent 42%,
+    transparent 64%,
+    light-dark(hsl(0 0% 100% / 0.18), hsl(0 0% 100% / 0.05)) 100%
+  );
+  --glass-background-9: linear-gradient(
+    150deg,
+    light-dark(hsl(0 0% 100% / 0.7), hsl(0 0% 100% / 0.34)),
+    light-dark(hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.03)) 45%,
+    light-dark(hsl(0 0% 100% / 0.08), hsl(0 0% 100% / 0.02)) 60%,
+    light-dark(hsl(0 0% 100% / 0.42), hsl(0 0% 100% / 0.18))
+  );
+  --glass-background-10: light-dark(color-mix(in oklch, black, transparent 85%), color-mix(in oklch, white, transparent 65%));
+  --glass-background-11: light-dark(color-mix(in oklch, black, transparent 90%), color-mix(in oklch, white, transparent 85%));
+  --glass-background-12: light-dark(color-mix(in oklch, black, transparent 88%), color-mix(in oklch, white, transparent 72%));
+  --glass-background-13: light-dark(color-mix(in oklch, white, transparent 72%), color-mix(in oklch, white, transparent 90%));
+  --glass-background-14: light-dark(hsl(0 0% 100% / 0.72), hsl(0 0% 12% / 0.72));
 }

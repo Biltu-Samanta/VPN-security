@@ -11,7 +11,7 @@ export function ChartFrame({
   table: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-separator bg-surface p-5">
+    <section className="chart-panel min-w-0 rounded-xl border border-ink-label/15 p-4 sm:p-5">
       <h3 className="text-[length:var(--text-headline)] font-semibold tracking-tight">{title}</h3>
       {note && (
         <p className="mt-1 max-w-[52ch] text-[length:var(--text-footnote)] text-label-secondary">

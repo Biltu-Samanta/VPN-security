@@ -1,7 +1,10 @@
+
 import { Trash2 } from "lucide-react";
 import { useAppRouter as useRouter } from "@/lib/nav";
 import { useState } from "react";
 import { OperatorToken } from "@/components/OperatorToken";
+import HoldButton from "@/components/HoldButton";
+import { Button } from "@/components/ui/button";
 import { ApiError, deleteJob } from "@/lib/api";
 import { SEVERITY_HEX } from "@/lib/charts";
 import { jobLabel, useJobs } from "@/lib/jobs";
@@ -12,7 +15,7 @@ export function RecentCaptures() {
   const router = useRouter();
   const { jobs, select, reload } = useJobs();
   const [deleting, setDeleting] = useState<string>();
-  // Deleting removes the stored capture for good, so it takes a second click.
+  // Deleting removes the stored capture for good, so confirmation requires a hold.
   const [confirming, setConfirming] = useState<string>();
   const [error, setError] = useState<string>();
   const [needsToken, setNeedsToken] = useState(false);
@@ -72,10 +75,7 @@ export function RecentCaptures() {
                 )}
               </p>
             </button>
-            <span
-              className="flex h-2 w-28 overflow-hidden rounded-full bg-surface-raised"
-              aria-hidden
-            >
+            <span className="flex h-2 w-28 overflow-hidden rounded-full bg-surface-raised" aria-hidden>
               {SEVERITY_ORDER.map((severity) =>
                 job.severity_counts[severity] ? (
                   <span
@@ -89,24 +89,32 @@ export function RecentCaptures() {
               )}
             </span>
             {confirming === job.job_id ? (
-              <span className="flex items-center gap-1 text-[length:var(--text-caption)]">
+              <span className="flex flex-wrap items-center gap-2 text-[length:var(--text-caption)]">
                 <span className="text-label-secondary">Delete capture and findings?</span>
-                <button
-                  type="button"
-                  data-testid="confirm-delete"
+                <HoldButton
+                  size="sm"
+                  radius={8}
+                  holdTime={900}
+                  releaseTime={200}
+                  resetAfter={1200}
+                  glow={false}
+                  icon={<Trash2 className="h-4 w-4" strokeWidth={1.75} />}
+                  doneLabel="Deleting…"
                   disabled={deleting === job.job_id}
-                  onClick={() => void remove(job.job_id)}
-                  className="rounded-md px-2 py-1 text-critical hover:bg-surface-raised disabled:opacity-40"
+                  onHold={() => void remove(job.job_id)}
                 >
-                  Delete
-                </button>
-                <button
+                  Hold to delete
+                </HoldButton>
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={deleting === job.job_id}
                   onClick={() => setConfirming(undefined)}
-                  className="rounded-md px-2 py-1 text-label-secondary hover:bg-surface-raised"
+                  className="text-label-secondary hover:bg-surface-raised hover:text-label"
                 >
                   Keep
-                </button>
+                </Button>
               </span>
             ) : (
               <button

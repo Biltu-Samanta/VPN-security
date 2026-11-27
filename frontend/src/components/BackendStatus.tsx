@@ -55,8 +55,7 @@ export function BackendStatus() {
         <span className="text-[length:var(--text-footnote)] text-label-secondary">
           {state.kind === "checking" && "Connecting to backend"}
           {state.kind === "up" && `Backend ${state.health.version}`}
-          {state.kind === "down" &&
-            (state.retrying ? "Backend slow to answer" : "Backend unreachable")}
+          {state.kind === "down" && (state.retrying ? "Backend slow to answer" : "Backend unreachable")}
         </span>
         {state.kind === "down" && !state.retrying && (
           <button

@@ -1,7 +1,9 @@
+
 import { useAppRouter as useRouter } from "@/lib/nav";
 import { useEffect, useMemo, useState } from "react";
 import { AnomalyList } from "@/components/AnomalyList";
 import { OperatorToken } from "@/components/OperatorToken";
+import { SessionListSkeleton } from "@/components/Skeleton";
 import { SessionDrilldown } from "@/components/SessionDrilldown";
 import { SessionTable } from "@/components/SessionTable";
 import { Toolbar } from "@/components/Toolbar";
@@ -10,11 +12,7 @@ import { jobLabel, useJobs } from "@/lib/jobs";
 import type { CaptureInterface, VPNSession } from "@/lib/types";
 import { useLive } from "@/lib/useLive";
 
-const SOCKET_LABEL = {
-  connecting: "Connecting",
-  open: "Listening",
-  closed: "Disconnected",
-} as const;
+const SOCKET_LABEL = { connecting: "Connecting", open: "Listening", closed: "Disconnected" } as const;
 const SOCKET_COLOR = {
   connecting: "var(--label-tertiary)",
   open: "var(--severity-low)",
@@ -66,19 +64,11 @@ export default function LivePage() {
     setBusy(true);
     setError(undefined);
     try {
-      const [kind, value] = [
-        source.slice(0, source.indexOf(":")),
-        source.slice(source.indexOf(":") + 1),
-      ];
+      const [kind, value] = [source.slice(0, source.indexOf(":")), source.slice(source.indexOf(":") + 1)];
       // Clear before starting: the first sessions can arrive before the response.
       clear();
       if (kind === "nic") await liveStart({ source: "interface", interface: value });
-      else
-        await liveStart({
-          source: "replay",
-          speed,
-          ...(value === "demo" ? {} : { job_id: value }),
-        });
+      else await liveStart({ source: "replay", speed, ...(value === "demo" ? {} : { job_id: value }) });
       setNeedsToken(false);
     } catch (e) {
       setNeedsToken(e instanceof ApiError && e.status === 401);
@@ -107,11 +97,7 @@ export default function LivePage() {
           data-state={socket}
           className="flex items-center gap-2 text-[length:var(--text-footnote)] text-label-secondary"
         >
-          <span
-            aria-hidden
-            className="h-2 w-2 rounded-full"
-            style={{ background: SOCKET_COLOR[socket] }}
-          />
+          <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: SOCKET_COLOR[socket] }} />
           {SOCKET_LABEL[socket]}
         </span>
         <button
@@ -140,9 +126,7 @@ export default function LivePage() {
                   onChange={(e) => setSource(e.target.value)}
                   className={`${control} min-w-0 max-w-[18rem] flex-1`}
                 >
-                  {canReplayDemo && (
-                    <option value="replay:demo">Replay · bundled demo capture</option>
-                  )}
+                  {canReplayDemo && <option value="replay:demo">Replay · bundled demo capture</option>}
                   {replayable.map((job) => (
                     <option key={job.job_id} value={`replay:${job.job_id}`}>
                       Replay · {jobLabel(job)}
@@ -252,23 +236,29 @@ export default function LivePage() {
               <AnomalyList
                 anomalies={anomalies}
                 compact
-                onSelectSession={(id) =>
-                  setSelected(sessions.find((s) => s.session_id === id) ?? null)
-                }
+                onSelectSession={(id) => setSelected(sessions.find((s) => s.session_id === id) ?? null)}
               />
             </div>
           )}
 
           <div className="mt-5 w-full min-w-0 overflow-x-auto">
             {sessions.length === 0 ? (
-              <p
-                data-testid="live-empty"
-                className="py-16 text-center text-[length:var(--text-subhead)] text-label-secondary"
-              >
-                {socket === "closed"
-                  ? "The live stream is not connected. Start the backend and reload."
-                  : "Waiting for the next session."}
-              </p>
+              socket === "connecting" ? (
+                <SessionListSkeleton
+                  count={3}
+                  spectrum={false}
+                  label="Connecting to the live stream"
+                />
+              ) : (
+                <p
+                  data-testid="live-empty"
+                  className="py-16 text-center text-[length:var(--text-subhead)] text-label-secondary"
+                >
+                  {socket === "closed"
+                    ? "The live stream is not connected. Start the backend and reload."
+                    : "Waiting for the next session."}
+                </p>
+              )
             ) : (
               <SessionTable
                 sessions={sessions}

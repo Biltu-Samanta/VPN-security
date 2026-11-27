@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { modelMetrics } from "@/lib/api";
@@ -57,8 +58,7 @@ export function FeatureImportance() {
     >
       {failed || rows.length === 0 ? (
         <p className="py-12 text-center text-[length:var(--text-subhead)] text-label-secondary">
-          No trained classifier yet &mdash; run <span className="mono">core.classifiers.train</span>
-          .
+          No trained classifier yet &mdash; run <span className="mono">core.classifiers.train</span>.
         </p>
       ) : (
         <>
@@ -86,11 +86,7 @@ export function FeatureImportance() {
                 {rows.map((r) => (
                   <Cell
                     key={r.feature}
-                    fill={
-                      top.some((t) => t.feature === r.feature)
-                        ? "var(--accent)"
-                        : "var(--surface-control)"
-                    }
+                    fill={top.some((t) => t.feature === r.feature) ? "var(--accent)" : "var(--surface-control)"}
                   />
                 ))}
               </Bar>
@@ -98,8 +94,8 @@ export function FeatureImportance() {
           </ResponsiveContainer>
           {top.length > 0 && (
             <p className="mt-3 text-[length:var(--text-footnote)] text-label-secondary">
-              Top discriminators:{" "}
-              <span className="mono">{top.map((t) => t.feature).join(", ")}</span>.
+              Top discriminators: <span className="mono">{top.map((t) => t.feature).join(", ")}</span>
+              .
             </p>
           )}
         </>

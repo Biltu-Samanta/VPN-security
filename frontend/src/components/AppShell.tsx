@@ -3,19 +3,19 @@ import {
   FileDown,
   GitCompareArrows,
   LayoutDashboard,
-  Moon,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
   Radio,
-  Sun,
   Table2,
   Upload,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { BackendStatus } from "./BackendStatus";
 import { useSidebar } from "@/lib/sidebar";
-import { useTheme } from "@/lib/theme";
+import { ThemeSwitch } from "./ThemeSwitch";
+import RotatingText from "./RotatingText";
+import { CardSpotlight } from "./ui/card-spotlight";
 
 const DESTINATIONS = [
   { to: "/", label: "Analyse", icon: Upload, hint: "upload · analyse" },
@@ -27,40 +27,13 @@ const DESTINATIONS = [
   { to: "/export", label: "Reports", icon: FileDown, hint: "reports" },
 ] as const;
 
-const isActive = (pathname: string, to: string) =>
-  to === "/" ? pathname === "/" : pathname.startsWith(to);
+const isActive = (pathname: string, to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
 
 function Eyebrow({ children }: { children: ReactNode }) {
-  return (
-    <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-label-tertiary">
-      {children}
-    </p>
-  );
+  return <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-label-tertiary">{children}</p>;
 }
 
-function ThemeToggle() {
-  const { theme, toggle } = useTheme();
-  const dark = theme === "dark";
-  return (
-    <button
-      onClick={toggle}
-      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      className="grid h-9 w-9 place-items-center rounded-full border border-separator text-label-secondary transition-colors hover:bg-surface-raised hover:text-label"
-    >
-      {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-    </button>
-  );
-}
-
-function Sidebar({
-  pathname,
-  open,
-  onToggle,
-}: {
-  pathname: string;
-  open: boolean;
-  onToggle: () => void;
-}) {
+function Sidebar({ pathname, open, onToggle }: { pathname: string; open: boolean; onToggle: () => void }) {
   return (
     <aside
       className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-separator bg-bezel py-5 transition-[width] duration-300 ease-out lg:flex ${
@@ -68,7 +41,26 @@ function Sidebar({
       }`}
     >
       <div className={`flex items-center ${open ? "justify-between px-2" : "justify-center"}`}>
-        {open && <p className="text-[15px] font-semibold tracking-tight">ShyldX</p>}
+        {open && (
+          <p className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap text-[15px] font-semibold">
+            <span>ShyldX</span>
+            <span className="inline-flex h-[1.9em] w-[7ch] shrink-0 items-baseline overflow-hidden rounded-[0.32em] bg-brand-mark px-[0.34em] py-[0.2em] text-chip-ink">
+              <RotatingText
+                texts={["Private", "Secure", "Stealth"]}
+                effect="blur"
+                direction="up"
+                highlight={false}
+                staggerFrom="first"
+                staggerDuration={0.04}
+                rotationInterval={2500}
+                blur={3}
+                splitBy="characters"
+                mainClassName="font-semibold"
+                splitLevelClassName="overflow-hidden"
+              />
+            </span>
+          </p>
+        )}
         <button
           type="button"
           onClick={onToggle}
@@ -83,11 +75,7 @@ function Sidebar({
           )}
         </button>
       </div>
-      {open && (
-        <div className="mt-8 px-2">
-          <Eyebrow>Workspace</Eyebrow>
-        </div>
-      )}
+      {open && <div className="mt-8 px-2"><Eyebrow>Workspace</Eyebrow></div>}
       <nav aria-label="Sections" className={`flex flex-col gap-0.5 ${open ? "mt-2" : "mt-8"}`}>
         {DESTINATIONS.map(({ to, label, icon: Icon }) => {
           const active = isActive(pathname, to);
@@ -101,9 +89,7 @@ function Sidebar({
               className={`flex items-center rounded-lg py-2 text-[13.5px] transition-colors ${
                 open ? "gap-2.5 px-2.5" : "justify-center"
               } ${
-                active
-                  ? "bg-surface-raised font-medium text-label"
-                  : "text-label-secondary hover:bg-surface-raised/60 hover:text-label"
+                active ? "bg-surface-raised font-medium text-label" : "text-label-secondary hover:bg-surface-raised/60 hover:text-label"
               }`}
             >
               <Icon className={`h-4 w-4 ${active ? "text-signal" : ""}`} strokeWidth={1.75} />
@@ -114,7 +100,7 @@ function Sidebar({
       </nav>
       <div className="mt-auto flex flex-col gap-3 px-1">
         <div className={`flex items-center ${open ? "justify-end px-1" : "justify-center"}`}>
-          <ThemeToggle />
+          <ThemeSwitch className={open ? "text-[11px]" : "text-[8.5px]"} />
         </div>
       </div>
     </aside>
@@ -154,26 +140,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen bg-ground text-label">
       <Sidebar pathname={pathname} open={open} onToggle={toggle} />
-      <div className="flex min-w-0 flex-1 flex-col gap-4 px-3 pb-24 pt-4 sm:px-5 lg:px-6 lg:pb-6 lg:pt-6 xl:flex-row">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
+      <CardSpotlight data-spotlight-background className="isolate flex min-w-0 flex-1 flex-col gap-4 overflow-hidden rounded-none border-0 bg-ground px-3 pb-24 pt-4 sm:px-5 lg:px-6 lg:pb-6 lg:pt-6 xl:flex-row">
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-4">
           <header className="flex items-end justify-between gap-3 px-1">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">
-                {dest?.label ?? "ShyldX"}
-              </h1>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{dest?.label ?? "ShyldX"}</h1>
             </div>
-            <div className="lg:hidden">
-              <ThemeToggle />
-            </div>
+            <div className="lg:hidden"><ThemeSwitch className="text-[9px] sm:text-[10px]" /></div>
           </header>
           <div className="rounded-xl border border-separator bg-surface px-3 py-2 text-xs lg:hidden">
             <BackendStatus />
           </div>
-          <main className="min-h-[60vh] min-w-0 flex-1 overflow-hidden rounded-2xl border border-separator bg-surface">
-            {children}
-          </main>
+          <main className="min-h-[60vh] min-w-0 flex-1 overflow-hidden rounded-2xl border border-separator bg-surface">{children}</main>
         </div>
-      </div>
+      </CardSpotlight>
       <MobileNav pathname={pathname} />
     </div>
   );
