@@ -126,6 +126,8 @@ ANOMALY_PLAIN_ENGLISH: dict[str, str] = {
     "DOWNGRADE_SUSPECTED": "A peer that can negotiate strong encryption also settled on weak encryption -- consistent with an attacker stripping the strong options.",
     "NAT_T_UNEXPECTED": "A peer with a public address used NAT traversal, which a directly-connected peer should not need.",
     "REKEY_STORM": "Tunnels between one pair of peers were re-established repeatedly within a minute -- instability or forced renegotiation.",
+    "EXFILTRATION_SPIKE": "An encrypted tunnel sent a sudden outbound-heavy burst well above its steady baseline -- consistent with bulk data exfiltration.",
+    "C2_BEACONING": "Low-volume traffic pulsed through the tunnel at regular idle intervals -- consistent with command-and-control check-ins.",
 }
 
 

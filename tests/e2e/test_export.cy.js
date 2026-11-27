@@ -6,7 +6,7 @@ beforeEach(() => {
     action: "drag-drop",
   });
   cy.url({ timeout: 15000 }).should("include", "/sessions");
-  cy.contains("a", "Export").click();
+  cy.contains("a", "Reports").click();
   cy.window().then((win) => cy.stub(win, "open").as("open"));
 });
 

@@ -177,7 +177,9 @@ def test_every_anomaly_type_has_a_plain_english_gloss():
 
     import core.anomalies
 
-    emitted = set(re.findall(r'"([A-Z]+(?:_[A-Z]+)+)",', inspect.getsource(core.anomalies)))
+    emitted = set(
+        re.findall(r'"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)",', inspect.getsource(core.anomalies))
+    )
     assert len(emitted) == len(core.anomalies.DETECTORS)
     assert emitted <= set(render.ANOMALY_PLAIN_ENGLISH)
 

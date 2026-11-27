@@ -6,7 +6,7 @@ beforeEach(() => {
     action: "drag-drop",
   });
   cy.url({ timeout: 15000 }).should("include", "/sessions");
-  cy.contains("a", "Peers").click();
+  cy.contains("a", "Endpoints").click();
   cy.get("[data-testid=graph-node]").should("exist");
 });
 
