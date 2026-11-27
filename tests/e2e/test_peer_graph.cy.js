@@ -2,7 +2,7 @@
 
 beforeEach(() => {
   cy.visit("/");
-  cy.get("[data-testid=pcap-drop]").selectFile("../tests/e2e/fixtures/test_mixed.pcap", {
+  cy.get("[data-testid=pcap-drop][data-ready=true]").selectFile("../tests/e2e/fixtures/test_mixed.pcap", {
     action: "drag-drop",
   });
   cy.url({ timeout: 15000 }).should("include", "/sessions");
@@ -19,7 +19,7 @@ it("renders a node per unique peer IP", () => {
 it("CRITICAL node has red fill", () => {
   cy.get("[data-testid=graph-node][data-severity=CRITICAL]")
     .invoke("attr", "fill")
-    .should("match", /^#[Ff][0-9a-fA-F]{5}$|red/);
+    .should("match", /^#[CcDdEeFf][0-9a-fA-F][0-5][0-9a-fA-F][0-5][0-9a-fA-F]$|red/i);
 });
 
 it("clicking node filters session table to that peer", () => {

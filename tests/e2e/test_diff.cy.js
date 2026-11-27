@@ -2,7 +2,7 @@
 
 function analyse(fixture) {
   cy.visit("/");
-  cy.get("[data-testid=pcap-drop]").selectFile(`../tests/e2e/fixtures/${fixture}`, {
+  cy.get("[data-testid=pcap-drop][data-ready=true]").selectFile(`../tests/e2e/fixtures/${fixture}`, {
     action: "drag-drop",
   });
   cy.url({ timeout: 15000 }).should("include", "/sessions");
@@ -15,9 +15,9 @@ it("shows what changed between two captures", () => {
   cy.contains("a", "Compare").click();
   cy.get("[data-testid=diff-run]").click();
 
-  cy.get("[data-testid=diff-added]").should("be.visible");
-  cy.get("[data-testid=diff-removed]").should("be.visible");
-  cy.get("[data-testid=diff-degraded]").should("be.visible");
+  cy.get("[data-testid=diff-added]").scrollIntoView().should("be.visible");
+  cy.get("[data-testid=diff-removed]").scrollIntoView().should("be.visible");
+  cy.get("[data-testid=diff-degraded]").scrollIntoView().should("be.visible");
 
   // The mixed capture adds the four IKEv2 SAs the weak one does not have.
   cy.get("[data-testid=diff-added]").find("[data-testid=session-row]").should("have.length.gte", 1);

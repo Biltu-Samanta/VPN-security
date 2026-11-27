@@ -2,7 +2,7 @@
 
 it("uploads pcap and redirects to session table", () => {
   cy.visit("/");
-  cy.get("[data-testid=pcap-drop]").selectFile("../tests/e2e/fixtures/test_weak.pcap", {
+  cy.get("[data-testid=pcap-drop][data-ready=true]").selectFile("../tests/e2e/fixtures/test_weak.pcap", {
     action: "drag-drop",
   });
   cy.get("[data-testid=upload-progress]").should("be.visible");
@@ -13,7 +13,7 @@ it("uploads pcap and redirects to session table", () => {
 it("reports a capture the backend rejects, without leaving the page", () => {
   cy.intercept("POST", "**/ingest", { statusCode: 500, body: "unreadable capture" }).as("ingest");
   cy.visit("/");
-  cy.get("[data-testid=pcap-drop]").selectFile("../tests/e2e/fixtures/test_weak.pcap", {
+  cy.get("[data-testid=pcap-drop][data-ready=true]").selectFile("../tests/e2e/fixtures/test_weak.pcap", {
     action: "drag-drop",
   });
   cy.wait("@ingest");

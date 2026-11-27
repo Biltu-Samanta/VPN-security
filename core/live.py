@@ -123,13 +123,16 @@ class ReplaySource(LiveSource):
                 PcapWriter(str(out), sync=True, linktype=reader.linktype) as w,
             ):
                 previous: float | None = None
+                next_emit = time.monotonic()
                 for pkt in reader:
                     if self._stop.is_set():
                         return
                     now = float(pkt.time)
                     if previous is not None:
                         gap = max(0.0, now - previous) / self.speed
-                        if self._stop.wait(min(gap, self.max_gap_sec)):
+                        next_emit += min(gap, self.max_gap_sec)
+                        delay = next_emit - time.monotonic()
+                        if delay >= 0.002 and self._stop.wait(delay):
                             return
                     previous = now
                     w.write(pkt)

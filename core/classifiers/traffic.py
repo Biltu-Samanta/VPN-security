@@ -44,9 +44,18 @@ class TrafficClassifier:
         label = max(proba, key=proba.get)
         return label, round(proba[label], 4)
 
+    def predict_proba_batch(self, rows: list[dict]) -> list[dict[str, float]]:
+        """Run one vectorized ``predict_proba`` pass over multiple feature dicts."""
+        if not rows:
+            return []
+        probs_matrix = self.model.predict_proba(rows_to_matrix(rows, self.feature_names))
+        return [
+            {cls: float(p) for cls, p in zip(self.classes, probs, strict=False)}
+            for probs in probs_matrix
+        ]
+
     def predict_proba(self, features: dict) -> dict[str, float]:
-        probs = self.model.predict_proba(self._row(features))[0]
-        return {cls: float(p) for cls, p in zip(self.classes, probs, strict=False)}
+        return self.predict_proba_batch([features])[0]
 
     def explain(self, features: dict, label: str, top: int = 3) -> list[dict]:
         """The features that most supported ``label`` for this one flow.

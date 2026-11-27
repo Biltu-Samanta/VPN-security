@@ -89,17 +89,40 @@ jobs:
           done
           cat $RUNNER_TEMP/api.log
           exit 1
-      - uses: cypress-io/github-action@v7
+      - name: Cache Cypress binary
+        uses: actions/cache@v4
         with:
-          working-directory: frontend
-          install-command: npm ci && npm install --no-save cypress@^15
-          build: npm run build
-          start: node .output/server/index.mjs
-          wait-on: "http://127.0.0.1:3000"
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-15
+      - name: Install Cypress and build frontend
+        working-directory: frontend
         env:
-          PORT: "3000"
           VITE_API_BASE: http://127.0.0.1:8000
           NITRO_PRESET: node-server
+        run: |
+          npm ci
+          npm install --no-save cypress@^15
+          npm run build
+      - name: Start frontend and run Cypress
+        working-directory: frontend
+        env:
+          PORT: "3000"
           CYPRESS_apiBase: http://127.0.0.1:8000
+        run: |
+          nohup node .output/server/index.mjs > $RUNNER_TEMP/web.log 2>&1 </dev/null &
+          WEB_PID=$!
+          trap "kill $WEB_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000 >/dev/null; then
+              echo "Frontend is ready"
+              npx cypress run
+              exit $?
+            fi
+            sleep 1
+          done
+          cat $RUNNER_TEMP/web.log
+          exit 1
       - if: failure()
-        run: cat $RUNNER_TEMP/api.log
+        run: |
+          cat $RUNNER_TEMP/api.log || true
+          cat $RUNNER_TEMP/web.log || true

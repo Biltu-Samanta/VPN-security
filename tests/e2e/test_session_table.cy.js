@@ -2,21 +2,21 @@
 
 beforeEach(() => {
   cy.visit("/");
-  cy.get("[data-testid=pcap-drop]").selectFile("../tests/e2e/fixtures/test_mixed.pcap", {
+  cy.get("[data-testid=pcap-drop][data-ready=true]").selectFile("../tests/e2e/fixtures/test_mixed.pcap", {
     action: "drag-drop",
   });
   cy.url({ timeout: 15000 }).should("include", "/sessions");
 });
 
 it("sorts by risk score descending", () => {
-  cy.get("[data-testid=sort-risk]").click();
+  cy.get("[data-testid=sort-key]").select("risk");
   cy.get("[data-testid=session-row]").first().should("have.attr", "data-severity", "CRITICAL");
 });
 
 it("highlights CRITICAL rows red", () => {
   cy.get("[data-severity=CRITICAL]")
-    .should("have.css", "background-color")
-    .and("match", /rgb\(24[0-9]|25[0-5]/);
+    .should("have.css", "background-image")
+    .and("match", /rgba?\(255,\s*69,\s*58/);
 });
 
 it("filters by IKE version", () => {

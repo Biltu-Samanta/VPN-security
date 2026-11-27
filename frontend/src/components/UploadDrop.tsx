@@ -1,5 +1,5 @@
 import { useAppRouter as useRouter } from "@/lib/nav";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ingest } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
 
@@ -13,6 +13,11 @@ export function UploadDrop() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [over, setOver] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setReady(true);
+  }, []);
 
   async function analyse(file: File) {
     setState({ kind: "uploading", name: file.name });
@@ -32,6 +37,7 @@ export function UploadDrop() {
     <div className="mx-auto max-w-[62ch]">
       <div
         data-testid="pcap-drop"
+        data-ready={ready ? "true" : undefined}
         onDragOver={(e) => {
           e.preventDefault();
           setOver(true);

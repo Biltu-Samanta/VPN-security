@@ -2,7 +2,7 @@
 
 beforeEach(() => {
   cy.visit("/");
-  cy.get("[data-testid=pcap-drop]").selectFile("../tests/e2e/fixtures/test_mixed.pcap", {
+  cy.get("[data-testid=pcap-drop][data-ready=true]").selectFile("../tests/e2e/fixtures/test_mixed.pcap", {
     action: "drag-drop",
   });
   cy.url({ timeout: 15000 }).should("include", "/sessions");

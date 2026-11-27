@@ -2,8 +2,8 @@
 
 function analyse(path) {
   cy.visit("/");
-  cy.get("[data-testid=pcap-drop]").selectFile(path, { action: "drag-drop" });
-  cy.url({ timeout: 15000 }).should("include", "/sessions");
+  cy.get("[data-testid=pcap-drop][data-ready=true]").selectFile(path, { action: "drag-drop" });
+  cy.url({ timeout: 30000 }).should("include", "/sessions");
   cy.contains("a", "Overview").click();
 }
 

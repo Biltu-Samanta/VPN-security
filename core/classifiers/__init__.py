@@ -125,19 +125,19 @@ def predict_traffic_type(features: dict) -> dict:
     }
 
 
-def predict_traffic_windows(windows: list[dict]) -> dict:
-    """Aggregate class probabilities across fixed-duration ESP slices.
+def _window_probas(clf, windows: list[dict]) -> list[dict[str, float]]:
+    batch = getattr(clf, "predict_proba_batch", None)
+    if callable(batch):
+        return batch(windows)
+    return [clf.predict_proba(w) for w in windows]
 
-    Averaging probabilities over 5-second windows keeps long captures from
-    collapsing to a capture-duration shortcut and smooths out short spikes.
-    """
-    clf = _model()
-    if clf is None or not windows:
-        return dict(_UNTRAINED)
 
+def _aggregate_window_probas(
+    clf,
+    windows: list[dict],
+    probas: list[dict[str, float]],
+) -> dict:
     totals = {cls: 0.0 for cls in clf.classes}
-    per_window_win_prob: list[float] = []
-    probas = [clf.predict_proba(w) for w in windows]
     for p in probas:
         for cls, val in p.items():
             totals[cls] = totals.get(cls, 0.0) + val
@@ -147,10 +147,7 @@ def predict_traffic_windows(windows: list[dict]) -> dict:
     label = max(mean_proba, key=mean_proba.get)
     confidence = round(mean_proba[label], 4)
 
-    for p in probas:
-        per_window_win_prob.append(p.get(label, 0.0))
-    rep_idx = max(range(len(windows)), key=lambda i: per_window_win_prob[i])
-
+    rep_idx = max(range(len(windows)), key=lambda i: probas[i].get(label, 0.0))
     return {
         "predicted_type": label,
         "confidence": confidence,
@@ -158,6 +155,19 @@ def predict_traffic_windows(windows: list[dict]) -> dict:
         "abstained": confidence < ABSTAIN_BELOW,
         "top_features": clf.explain(windows[rep_idx], label),
     }
+
+
+def predict_traffic_windows(windows: list[dict]) -> dict:
+    """Aggregate class probabilities across fixed-duration ESP slices.
+
+    Averaging probabilities over 5-second windows keeps long captures from
+    collapsing to a capture-duration shortcut and smooths out short spikes.
+    """
+    clf = _model()
+    if clf is None or not windows:
+        return dict(_UNTRAINED)
+    probas = _window_probas(clf, windows)
+    return _aggregate_window_probas(clf, windows, probas)
 
 
 def predict_flow_traffic(
@@ -193,16 +203,19 @@ def predict_flow_traffic(
 
     uses_duration = bool(set(clf.feature_names) & set(DURATION_VOLUME_FEATURES))
     win_dicts = [fv for _offset, fv in slices] if slices else windows
+    probas = _window_probas(clf, win_dicts) if (not uses_duration and win_dicts) else None
     result = (
-        predict_traffic_windows(win_dicts)
-        if (not uses_duration and win_dicts)
+        _aggregate_window_probas(clf, win_dicts, probas)
+        if probas is not None
         else predict_traffic_type(features)
     )
     if slices:
         timeline = []
-        for offset, fv in slices:
-            if not uses_duration:
-                label, conf = clf.predict(fv)
+        for idx, (offset, fv) in enumerate(slices):
+            if probas is not None:
+                p = probas[idx]
+                label = max(p, key=p.get)
+                conf = round(p[label], 4)
                 abstained = conf < ABSTAIN_BELOW
             else:
                 label, conf = result["predicted_type"], result["confidence"]
