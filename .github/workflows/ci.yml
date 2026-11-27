@@ -94,9 +94,10 @@ jobs:
           working-directory: frontend
           install-command: npm ci && npm install --no-save cypress@^15
           build: npm run build
-          start: PORT=3000 node .output/server/index.mjs
+          start: node .output/server/index.mjs
           wait-on: "http://127.0.0.1:3000"
         env:
+          PORT: "3000"
           VITE_API_BASE: http://127.0.0.1:8000
           NITRO_PRESET: node-server
           CYPRESS_apiBase: http://127.0.0.1:8000
