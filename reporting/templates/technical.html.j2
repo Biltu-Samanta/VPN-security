@@ -1,6 +1,6 @@
 {# Technical report: security engineers. Full decode, CVE links, config diffs. #}
 <html lang="en">
-<head><meta charset="utf-8"><title>VaultScope Technical Report</title>
+<head><meta charset="utf-8"><title>ShyldX Technical Report</title>
 <style>{{ css }}</style></head>
 <body>
 
@@ -77,7 +77,7 @@ Fleet mean {{ summary.metadata_exposure.mean_score }}/100.</p>
   </tr>
   {% endfor %}
 </table>
-<p class="small muted">Mapping of rules to each baseline is VaultScope's reading of the published
+<p class="small muted">Mapping of rules to each baseline is ShyldX's reading of the published
 algorithm guidance, not a certification; rows marked indicative map general guidance. A requirement
 whose field the capture never revealed is counted as not assessed, never as a failure.</p>
 {% else %}<p class="muted">No sessions to assess.</p>{% endif %}

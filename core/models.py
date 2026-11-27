@@ -1,4 +1,4 @@
-"""Canonical VaultScope data model (product spec, Section 5).
+"""Canonical ShyldX data model (product spec, Section 5).
 
 Single source of truth for the whole pipeline: the IKE parser fills ``ike``,
 the flow extractor fills ``flow_features``, the classifiers fill

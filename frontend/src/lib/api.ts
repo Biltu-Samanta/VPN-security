@@ -100,10 +100,10 @@ export const listJobs = () => request<JobSummary[]>("/jobs");
 export const getJob = (jobId: string) => request<JobSummary>(`/jobs/${encodeURIComponent(jobId)}`);
 
 /**
- * The operator token, when the backend sets VAULTSCOPE_API_TOKEN. Only deleting
+ * The operator token, when the backend sets SHYLDX_API_TOKEN. Only deleting
  * jobs and interface capture need it; kept per viewer as a convenience.
  */
-const TOKEN_KEY = "vaultscope.token";
+const TOKEN_KEY = "shyldx.token";
 
 export function operatorToken(): string {
   try {
@@ -124,7 +124,7 @@ export function setOperatorToken(token: string): void {
 
 const operatorHeaders = (): Record<string, string> => {
   const token = operatorToken();
-  return token ? { "X-VaultScope-Token": token } : {};
+  return token ? { "X-ShyldX-Token": token } : {};
 };
 
 export const deleteJob = (jobId: string) =>

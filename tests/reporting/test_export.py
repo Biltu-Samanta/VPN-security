@@ -34,7 +34,7 @@ def test_json_written_to_disk(sessions, tmp_path):
 
 
 CEF_HEADER = re.compile(
-    r"^CEF:0\|VaultScope\|IPsec Analyzer\|1\.0\|(?P<sig>[^|]*)\|(?P<name>[^|]*)\|(?P<sev>\d+)\|"
+    r"^CEF:0\|ShyldX\|IPsec Analyzer\|1\.0\|(?P<sig>[^|]*)\|(?P<name>[^|]*)\|(?P<sev>\d+)\|"
 )
 
 

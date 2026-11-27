@@ -30,7 +30,7 @@ from core.models import (
     VPNSession,
 )
 
-DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "vaultscope.sqlite"
+DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "shyldx.sqlite"
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -90,8 +90,8 @@ _JOB_COLUMNS = {
 
 
 def db_path() -> Path:
-    """Honours VAULTSCOPE_DB so tests and Compose can point at their own file."""
-    return Path(os.environ.get("VAULTSCOPE_DB", DEFAULT_DB_PATH))
+    """Honours SHYLDX_DB so tests and Compose can point at their own file."""
+    return Path(os.environ.get("SHYLDX_DB", DEFAULT_DB_PATH))
 
 
 @contextmanager

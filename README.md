@@ -1,17 +1,17 @@
-# VaultScope
+# ShyldX
 
 **AI-Powered IPsec VPN Protocol Analyzer & Security Assessment Framework**
 SIH 2026 · Problem Statement SIH26160 · NTRO
 
 **Demo video:** <VIDEO-URL-PLACEHOLDER> · **Dataset:** [`data/DATASHEET.md`](data/DATASHEET.md)
 
-VaultScope is a passive-first, active-capable IPsec VPN security intelligence
+ShyldX is a passive-first, active-capable IPsec VPN security intelligence
 platform: it ingests traffic at the packet level, reconstructs the cryptographic
 negotiation state of every VPN session, scores each session against a
 CVE-linked rule database, classifies the traffic type running inside each
 encrypted tunnel, and produces layered reports with vendor-specific remediation.
 
-Full design: [`docs/VaultScope_Product_Spec.docx`](docs/VaultScope_Product_Spec.docx).
+Full design: [`docs/ShyldX_Product_Spec.docx`](docs/ShyldX_Product_Spec.docx).
 
 ---
 
@@ -161,7 +161,7 @@ the backend, so the console talks to it same-origin — nothing has to know the
 backend's address and no request needs a CORS preflight. `/api/ws/live` is
 proxied as a WebSocket.
 
-Analysed captures and rendered reports live on the `vaultscope-data` volume and
+Analysed captures and rendered reports live on the `shyldx-data` volume and
 survive a rebuild. `docker compose down -v` throws them away.
 
 To run the pieces separately during development:
@@ -178,10 +178,10 @@ on Vercel that talks to it cross-origin.
 
 1. **API on Render:** New → Blueprint → this repository. `render.yaml` turns
    interface capture off, caps uploads at 50 MB and generates an operator token.
-   Note the service URL, e.g. `https://vaultscope-api.onrender.com`.
+   Note the service URL, e.g. `https://shyldx-api.onrender.com`.
 2. **Console on Vercel:** from `frontend/`, deploy with the API URL baked in:
    `vercel deploy --prod -e NEXT_PUBLIC_API_BASE=<render url> --build-env NEXT_PUBLIC_API_BASE=<render url>`.
-3. Back on Render, set `VAULTSCOPE_CORS_ORIGINS` to the Vercel URL and redeploy.
+3. Back on Render, set `SHYLDX_CORS_ORIGINS` to the Vercel URL and redeploy.
 
 Render's free plan sleeps after inactivity (the first request takes ~a minute)
 and keeps no disk, so hosted jobs are temporary. For the full product — live
@@ -193,14 +193,14 @@ Environment only, so the same image runs in dev, Compose and CI.
 
 | Variable | Default | What it controls |
 |---|---|---|
-| `VAULTSCOPE_DB` | `vaultscope.sqlite` | SQLite database |
-| `VAULTSCOPE_CAPTURE_DIR` | `data/captures/` | analysed captures, kept so evidence frames can be checked |
-| `VAULTSCOPE_KEEP_CAPTURES` | `1` | set `0` to delete each upload after analysis |
-| `VAULTSCOPE_REPORT_DIR` | `reporting/out/` | rendered reports |
-| `VAULTSCOPE_MAX_UPLOAD_MB` | `512` | upload size cap (413 above it) |
-| `VAULTSCOPE_CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | browser origins allowed to call the API (comma-separated). Compose needs none: nginx serves the console same-origin |
-| `VAULTSCOPE_API_TOKEN` | unset (open) | operator token for deleting jobs and interface capture, sent as `X-VaultScope-Token`; uploads and replays stay open |
-| `VAULTSCOPE_INTERFACE_CAPTURE` | `1` | `0` turns off live capture on real NICs (public deployments) |
+| `SHYLDX_DB` | `shyldx.sqlite` | SQLite database |
+| `SHYLDX_CAPTURE_DIR` | `data/captures/` | analysed captures, kept so evidence frames can be checked |
+| `SHYLDX_KEEP_CAPTURES` | `1` | set `0` to delete each upload after analysis |
+| `SHYLDX_REPORT_DIR` | `reporting/out/` | rendered reports |
+| `SHYLDX_MAX_UPLOAD_MB` | `512` | upload size cap (413 above it) |
+| `SHYLDX_CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | browser origins allowed to call the API (comma-separated). Compose needs none: nginx serves the console same-origin |
+| `SHYLDX_API_TOKEN` | unset (open) | operator token for deleting jobs and interface capture, sent as `X-ShyldX-Token`; uploads and replays stay open |
+| `SHYLDX_INTERFACE_CAPTURE` | `1` | `0` turns off live capture on real NICs (public deployments) |
 | `NEXT_PUBLIC_API_BASE` | `http://localhost:8000` | where the console finds the API (build time) |
 
 ### Live capture
@@ -294,7 +294,7 @@ Spec Section 13. Status as of the latest commit on `main`.
 | 6 | JSON / CEF export | P3 | Done |
 | 7 | Dashboard demo | P4 | Done |
 | 8 | Demo video (3-5 min) | All | Done — <VIDEO-URL-PLACEHOLDER> |
-| 9 | Product spec | All | Done — `docs/VaultScope_Product_Spec.docx` |
+| 9 | Product spec | All | Done — `docs/ShyldX_Product_Spec.docx` |
 | 10 | API reference (Swagger) | P3 | Done — `/docs` on the backend |
 | 11 | Setup guide | P4 | Done — this file |
 | 12 | Disclosed limitations | All | Done — below |
@@ -381,7 +381,7 @@ fixtures, not by real captures.
 | Document | What it covers |
 |---|---|
 | `SIH26160_LLD.md` | Low-Level Design — the source of truth for scope and architecture |
-| `docs/VaultScope_Product_Spec.docx` | Product spec: task map, API contract, deliverables |
+| `docs/ShyldX_Product_Spec.docx` | Product spec: task map, API contract, deliverables |
 | `SUBMISSION.md` | The pitch: problem, what we built, the numbers |
 | `DEMO_SCRIPT.md` | Timed walkthrough for the demo recording |
 | `data/README.md` | The labeled dataset: matrix, naming, label schema |

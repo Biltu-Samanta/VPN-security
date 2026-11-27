@@ -185,7 +185,7 @@ def test_websocket_receives_sessions_on_ingest(client, test_pcap):
 
 
 def test_ingest_without_retention_leaves_no_file(client, test_pcap, monkeypatch, tmp_path):
-    monkeypatch.setenv("VAULTSCOPE_KEEP_CAPTURES", "0")
+    monkeypatch.setenv("SHYLDX_KEEP_CAPTURES", "0")
     with test_pcap.open("rb") as fh:
         job = client.post("/ingest", files={"file": ("ike.pcap", fh)}).json()["job_id"]
     assert list((tmp_path / "captures").glob("*")) == []

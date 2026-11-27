@@ -1,4 +1,4 @@
-# VaultScope - full project runtime dependencies (spec Section 6: Tech Stack)
+# ShyldX - full project runtime dependencies (spec Section 6: Tech Stack)
 #
 # Per-slice notes:
 #   P1  ingestion/testbed : scapy (dumpcap for live capture is a system tool)

@@ -1,4 +1,4 @@
-"""VaultScope scoring & report aggregator.
+"""ShyldX scoring & report aggregator.
 
 Stage 5: merges the Stage 4a/4b/4c outputs per session into one record, derives
 the risk score / threat matrix / AI confidence score, and renders the executive

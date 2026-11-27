@@ -10,7 +10,7 @@ import type { JobSummary } from "./types";
  * a convenience -- if it is gone or unreadable the newest job is shown.
  */
 
-const KEY = "vaultscope.job";
+const KEY = "shyldx.job";
 
 interface Jobs {
   jobs: JobSummary[];

@@ -140,7 +140,7 @@ async def test_a_session_whose_id_changes_is_retracted(tmp_path, monkeypatch):
         ]
     )
     monkeypatch.setattr(live, "analyze_capture", lambda *a, **k: next(ticks))
-    monkeypatch.setenv("VAULTSCOPE_DB", str(tmp_path / "t.sqlite"))
+    monkeypatch.setenv("SHYLDX_DB", str(tmp_path / "t.sqlite"))
     live.store.init_db()
     await run._tick()
     await run._tick()
@@ -189,7 +189,7 @@ async def test_superseded_anomalies_are_retracted(tmp_path, monkeypatch):
         published.extend(batch)
 
     monkeypatch.setattr(live, "analyze_capture", lambda *a, **k: next(ticks))
-    monkeypatch.setenv("VAULTSCOPE_DB", str(tmp_path / "t.sqlite"))
+    monkeypatch.setenv("SHYLDX_DB", str(tmp_path / "t.sqlite"))
     live.store.init_db()
     run = live.LiveRun(Idle(), tmp_path, publish)
     await run._tick()

@@ -1,6 +1,6 @@
 """Fixtures for the FastAPI backend tests.
 
-Every test gets its own SQLite file via VAULTSCOPE_DB so the suite never
+Every test gets its own SQLite file via SHYLDX_DB so the suite never
 touches the developer's real database and tests cannot leak into each other.
 
 Captures are built with Block A's ``tests/ike_parser/_build.py`` so the API
@@ -34,8 +34,8 @@ def _retag(messages: list[bytes], tag: int) -> list[bytes]:
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("VAULTSCOPE_DB", str(tmp_path / "test.sqlite"))
-    monkeypatch.setenv("VAULTSCOPE_REPORT_DIR", str(tmp_path / "reports"))
+    monkeypatch.setenv("SHYLDX_DB", str(tmp_path / "test.sqlite"))
+    monkeypatch.setenv("SHYLDX_REPORT_DIR", str(tmp_path / "reports"))
 
     from api import main, store
 

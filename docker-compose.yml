@@ -4,7 +4,7 @@ services:
     build: .
     volumes:
       # Analysed captures and rendered reports survive a rebuild.
-      - vaultscope-data:/var/lib/vaultscope
+      - shyldx-data:/var/lib/shyldx
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
@@ -22,4 +22,4 @@ services:
         condition: service_healthy
 
 volumes:
-  vaultscope-data:
+  shyldx-data:

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { operatorToken, setOperatorToken } from "@/lib/api";
 
 /**
- * Where the operator enters VAULTSCOPE_API_TOKEN. Shown only when the backend
+ * Where the operator enters SHYLDX_API_TOKEN. Shown only when the backend
  * has asked for it (a 401) or before an action that always needs it.
  */
 export function OperatorToken({ onSaved }: { onSaved?: () => void }) {

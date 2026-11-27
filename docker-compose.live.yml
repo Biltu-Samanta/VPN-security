@@ -1,6 +1,6 @@
 # Live capture on the Docker host's real interfaces (Linux hosts only).
 #
-#   VAULTSCOPE_API_TOKEN=<secret> \
+#   SHYLDX_API_TOKEN=<secret> \
 #     docker compose -f docker-compose.yml -f docker-compose.live.yml up --build
 #
 # The backend joins the host network namespace so dumpcap sees the host's
@@ -14,7 +14,7 @@ services:
   backend:
     network_mode: host
     environment:
-      VAULTSCOPE_API_TOKEN: ${VAULTSCOPE_API_TOKEN:?set VAULTSCOPE_API_TOKEN before exposing live capture}
+      SHYLDX_API_TOKEN: ${SHYLDX_API_TOKEN:?set SHYLDX_API_TOKEN before exposing live capture}
     cap_add:
       - NET_RAW
       - NET_ADMIN

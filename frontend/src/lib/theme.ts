@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 export type Theme = "light" | "dark";
-const KEY = "vaultscope-theme";
+const KEY = "shyldx-theme";
 
 /** Light/dark theme stored per browser; follows the system until the user picks. */
 export function useTheme() {

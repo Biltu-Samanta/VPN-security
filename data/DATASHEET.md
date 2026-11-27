@@ -1,4 +1,4 @@
-# Datasheet: VaultScope IPsec capture corpus
+# Datasheet: ShyldX IPsec capture corpus
 
 Deliverable 1 of SIH26160. Format loosely follows *Datasheets for Datasets*
 (Gebru et al.). Schema, naming and regeneration steps are in
@@ -108,9 +108,9 @@ same files. The manifest ties them together.
 The pcaps are not in git. They are published as a release asset with the
 manifest:
 
-- **Corpus:** `<RELEASE-URL-PLACEHOLDER>` (`vaultscope-corpus.tar.gz`)
+- **Corpus:** `<RELEASE-URL-PLACEHOLDER>` (`shyldx-corpus.tar.gz`)
 
 ```bash
-tar -xzf vaultscope-corpus.tar.gz -C data/pcaps
+tar -xzf shyldx-corpus.tar.gz -C data/pcaps
 python scripts/validate_dataset.py --require-pcaps   # every hash must match
 ```

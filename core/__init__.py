@@ -1,7 +1,7 @@
-"""VaultScope core package.
+"""ShyldX core package.
 
 Analysis pipeline stages 1-5. Each subpackage maps to a pipeline stage from
-the product spec (docs/VaultScope_Product_Spec.docx, Section 3):
+the product spec (docs/ShyldX_Product_Spec.docx, Section 3):
 
     ingestion   -> Stage 1  Ingestion Engine             (P1 / Block A)
     ike_parser  -> Stage 2  IKE Parser                   (P2 / Block A)

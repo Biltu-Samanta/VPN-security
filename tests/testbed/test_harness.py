@@ -22,7 +22,7 @@ def test_strongswan_config_syntax_valid(image):
     with harness.peer_pair(_gcm_config(), index=90) as pair:
         result = pair.exec(pair.initiator, "swanctl", "--load-all")
         assert result.returncode == 0
-        assert "loaded connection 'vaultscope'" in result.stdout
+        assert "loaded connection 'shyldx'" in result.stdout
 
 
 def test_pair_establishes_a_real_sa(image):

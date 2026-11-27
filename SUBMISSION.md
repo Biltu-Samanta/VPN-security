@@ -1,4 +1,4 @@
-# VaultScope — SIH 2026 Submission
+# ShyldX — SIH 2026 Submission
 
 **AI-Powered IPsec VPN Protocol Analyzer & Security Assessment Framework**
 Problem Statement **SIH26160** · **NTRO** (National Technical Research Organisation)
@@ -25,7 +25,7 @@ The PS asks for an **AI-powered** tool that:
 
 ---
 
-## 2. What VaultScope is
+## 2. What ShyldX is
 
 A **passive-first** IPsec security intelligence platform. Feed it a `.pcap`,
 point it at a live NIC, or replay a stored capture, and it:
@@ -81,14 +81,14 @@ module.
 
 ## 4. The moat — why this beats every existing tool
 
-| Tool | Gap VaultScope fills |
+| Tool | Gap ShyldX fills |
 |---|---|
 | `ike-scan` / `ikeforce` / `iker.py` | Active-only, no passive mode, no established-session analysis, no ESP, unmaintained (last commit 2012 / Python 2) |
 | Wireshark | Manual expert tool: no automation, scoring, remediation, or ML |
 | Tufin / AlgoSec | Analyse **config files**, zero visibility into runtime cipher negotiation |
 | Cisco Stealthwatch / Nessus | See that IPsec exists; do not decode IKE at cipher level |
 
-**VaultScope is the first tool combining:** passive capture → full IKE decode →
+**ShyldX is the first tool combining:** passive capture → full IKE decode →
 **traffic-type ML on encrypted flows** → CVE-linked scoring → vendor-specific
 config diffs → SIEM export → risk-propagating peer graph.
 
@@ -197,7 +197,7 @@ config diffs → SIEM export → risk-propagating peer graph.
   byte-level test builders to demonstrate the detectors with checkable evidence.
   The detectors are threshold heuristics, not measured on real attack traffic.
 - Active mode (sending IKE probes to discover peers) is **not built**;
-  VaultScope is a passive assessment platform. Live capture needs capture
+  ShyldX is a passive assessment platform. Live capture needs capture
   privilege on the host.
 
 ---

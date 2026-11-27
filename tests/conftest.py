@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for the VaultScope test suite.
+"""Shared pytest fixtures for the ShyldX test suite.
 
 The test tree mirrors ``core/`` (spec Section 9). Slice-specific fixtures
 belong in that slice's ``tests/<slice>/conftest.py``; only cross-slice

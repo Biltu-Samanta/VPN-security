@@ -16,7 +16,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = Path.home() / "Downloads" / "vaultscope-diagrams"
+OUT = Path.home() / "Downloads" / "shyldx-diagrams"
 
 INK = "#1c1c1e"
 INK_2 = "#5b5b60"
@@ -175,9 +175,9 @@ BRANCH = [
 
 def diagram_pipeline(s: dict) -> str:
     w, h = 2140, 900
-    out = svg_open(w, h, "VaultScope pipeline")
+    out = svg_open(w, h, "ShyldX pipeline")
     out.append(MARKER)
-    out.append(text(64, 74, "VaultScope", 34, INK, "700"))
+    out.append(text(64, 74, "ShyldX", 34, INK, "700"))
     out.append(
         text(64, 108, "One capture in, an assessed and scored session record out.", 17, INK_2)
     )

@@ -1,5 +1,5 @@
 [project]
-name = "vaultscope"
+name = "shyldx"
 version = "0.1.0"
 description = "AI-Powered IPsec VPN Protocol Analyzer & Security Assessment Framework (SIH 2026, SIH26160, NTRO)"
 requires-python = ">=3.11"

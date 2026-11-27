@@ -1,4 +1,4 @@
-"""VaultScope FastAPI backend (P3-T7, P3-T8, P3-T9, P3-T10).
+"""ShyldX FastAPI backend (P3-T7, P3-T8, P3-T9, P3-T10).
 
 Routes follow the API contract in spec Section 11, extended with jobs (one
 analysed capture each), the rule table, and live capture. Swagger UI is
@@ -6,14 +6,14 @@ auto-generated at ``/docs``.
 
 Configuration is environment-only so the same image runs in dev, Compose and CI:
 
-    VAULTSCOPE_DB             SQLite file                 (repo/vaultscope.sqlite)
-    VAULTSCOPE_REPORT_DIR     rendered reports            (repo/reporting/out)
-    VAULTSCOPE_CAPTURE_DIR    stored captures             (repo/data/captures)
-    VAULTSCOPE_KEEP_CAPTURES  keep uploads for evidence   (1)
-    VAULTSCOPE_MAX_UPLOAD_MB  upload size cap             (512)
-    VAULTSCOPE_CORS_ORIGINS   browser origins allowed     (http://localhost:3000,http://127.0.0.1:3000)
-    VAULTSCOPE_API_TOKEN      operator token for deleting jobs and interface capture (unset: open)
-    VAULTSCOPE_INTERFACE_CAPTURE  0 disables live capture on real NICs          (1)
+    SHYLDX_DB             SQLite file                 (repo/shyldx.sqlite)
+    SHYLDX_REPORT_DIR     rendered reports            (repo/reporting/out)
+    SHYLDX_CAPTURE_DIR    stored captures             (repo/data/captures)
+    SHYLDX_KEEP_CAPTURES  keep uploads for evidence   (1)
+    SHYLDX_MAX_UPLOAD_MB  upload size cap             (512)
+    SHYLDX_CORS_ORIGINS   browser origins allowed     (http://localhost:3000,http://127.0.0.1:3000)
+    SHYLDX_API_TOKEN      operator token for deleting jobs and interface capture (unset: open)
+    SHYLDX_INTERFACE_CAPTURE  0 disables live capture on real NICs          (1)
 """
 
 import asyncio
@@ -62,18 +62,18 @@ from reporting import export, render
 VERSION = "1.1.0"
 
 ROOT = Path(__file__).resolve().parent.parent
-REPORT_DIR = Path(os.environ.get("VAULTSCOPE_REPORT_DIR", ROOT / "reporting" / "out"))
-CAPTURE_DIR = Path(os.environ.get("VAULTSCOPE_CAPTURE_DIR", ROOT / "data" / "captures"))
+REPORT_DIR = Path(os.environ.get("SHYLDX_REPORT_DIR", ROOT / "reporting" / "out"))
+CAPTURE_DIR = Path(os.environ.get("SHYLDX_CAPTURE_DIR", ROOT / "data" / "captures"))
 DEMO_CAPTURE = ROOT / "data" / "demo" / "demo_capture.pcap"
 _METRICS_PATH = ROOT / "models" / "eval_metrics.json"
 
 
 def _keep_captures() -> bool:
-    return os.environ.get("VAULTSCOPE_KEEP_CAPTURES", "1") not in ("0", "false", "no")
+    return os.environ.get("SHYLDX_KEEP_CAPTURES", "1") not in ("0", "false", "no")
 
 
 def _max_upload_bytes() -> int:
-    return int(float(os.environ.get("VAULTSCOPE_MAX_UPLOAD_MB", "512")) * 1024 * 1024)
+    return int(float(os.environ.get("SHYLDX_MAX_UPLOAD_MB", "512")) * 1024 * 1024)
 
 
 # First four bytes of every format read_capture accepts: pcap in both byte
@@ -122,7 +122,7 @@ async def lifespan(_app: FastAPI):
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
     seed = None
-    if os.environ.get("VAULTSCOPE_SEED_DEMO", "0") in ("1", "true", "yes"):
+    if os.environ.get("SHYLDX_SEED_DEMO", "0") in ("1", "true", "yes"):
         seed = asyncio.create_task(_seed_demo_job())
     yield
     if seed is not None:
@@ -132,7 +132,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="VaultScope",
+    title="ShyldX",
     version=VERSION,
     description=(
         "AI-powered IPsec VPN protocol analyzer and security assessment framework "
@@ -152,7 +152,7 @@ app.add_middleware(
     allow_origins=[
         o.strip()
         for o in os.environ.get(
-            "VAULTSCOPE_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+            "SHYLDX_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
         ).split(",")
         if o.strip()
     ],
@@ -162,19 +162,19 @@ app.add_middleware(
 )
 
 
-def require_operator(x_vaultscope_token: str | None = Header(None)) -> None:
-    """Guard for destructive and privileged routes when VAULTSCOPE_API_TOKEN is set.
+def require_operator(x_shyldx_token: str | None = Header(None)) -> None:
+    """Guard for destructive and privileged routes when SHYLDX_API_TOKEN is set.
 
     Analysis stays open -- a judge uploading a capture needs no credentials --
     but deleting evidence or sniffing a real interface needs the operator.
     """
-    expected = os.environ.get("VAULTSCOPE_API_TOKEN")
-    if expected and not hmac.compare_digest(x_vaultscope_token or "", expected):
-        raise HTTPException(401, "operator token required (X-VaultScope-Token)")
+    expected = os.environ.get("SHYLDX_API_TOKEN")
+    if expected and not hmac.compare_digest(x_shyldx_token or "", expected):
+        raise HTTPException(401, "operator token required (X-ShyldX-Token)")
 
 
 def _interface_capture_enabled() -> bool:
-    return os.environ.get("VAULTSCOPE_INTERFACE_CAPTURE", "1") not in ("0", "false", "no")
+    return os.environ.get("SHYLDX_INTERFACE_CAPTURE", "1") not in ("0", "false", "no")
 
 
 # --- response models -----------------------------------------------------------
@@ -649,14 +649,14 @@ async def live_interfaces() -> list[Interface]:
 
 @app.post("/live/start", response_model=live.LiveStatus, tags=["live"])
 async def live_start(
-    request: LiveStartRequest, x_vaultscope_token: str | None = Header(None)
+    request: LiveStartRequest, x_shyldx_token: str | None = Header(None)
 ) -> live.LiveStatus:
     """Start a live run: sessions stream over ``/ws/live`` and land in a new job."""
     global _run
     async with _start_lock:  # the check and the assignment below must not interleave
         if _run is not None and _run.status.state == "running":
             raise HTTPException(409, f"a live run is already active ({_run.job_id})")
-        run = _build_run(request, x_vaultscope_token)
+        run = _build_run(request, x_shyldx_token)
         try:
             await asyncio.to_thread(run.source.start, run.path)
         except (RuntimeError, OSError) as exc:

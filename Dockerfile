@@ -1,4 +1,4 @@
-# VaultScope backend: FastAPI + the Stage 2 parser + Stage 5 report rendering.
+# ShyldX backend: FastAPI + the Stage 2 parser + Stage 5 report rendering.
 FROM python:3.11-slim
 
 # tshark brings dumpcap for live interface capture; pango and cairo back
@@ -32,10 +32,10 @@ COPY models ./models
 
 # The database, stored captures (evidence) and rendered reports live on a
 # volume, not in the image.
-ENV VAULTSCOPE_DB=/var/lib/vaultscope/vaultscope.sqlite \
-    VAULTSCOPE_REPORT_DIR=/var/lib/vaultscope/reports \
-    VAULTSCOPE_CAPTURE_DIR=/var/lib/vaultscope/captures
-RUN mkdir -p /var/lib/vaultscope/reports /var/lib/vaultscope/captures
+ENV SHYLDX_DB=/var/lib/shyldx/shyldx.sqlite \
+    SHYLDX_REPORT_DIR=/var/lib/shyldx/reports \
+    SHYLDX_CAPTURE_DIR=/var/lib/shyldx/captures
+RUN mkdir -p /var/lib/shyldx/reports /var/lib/shyldx/captures
 
 EXPOSE 8000
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

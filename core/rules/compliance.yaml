@@ -6,7 +6,7 @@
 # shape as rules.yaml) does not hold. A clause whose field the capture never
 # revealed ("unknown" / None) is listed as unassessed, never as a failure.
 #
-# The mapping is VaultScope's reading of each document's algorithm guidance,
+# The mapping is ShyldX's reading of each document's algorithm guidance,
 # not a certification. The CERT-In and ITSAR rows are marked indicative: they
 # map general cryptographic guidance, not clause-by-clause IPsec requirements.
 

@@ -18,8 +18,8 @@ def _wait_for_jobs(client: TestClient, timeout: float = 90.0) -> list[dict]:
 
 
 def test_empty_store_is_seeded_with_the_demo_capture(tmp_path, monkeypatch):
-    monkeypatch.setenv("VAULTSCOPE_DB", str(tmp_path / "seed.sqlite"))
-    monkeypatch.setenv("VAULTSCOPE_SEED_DEMO", "1")
+    monkeypatch.setenv("SHYLDX_DB", str(tmp_path / "seed.sqlite"))
+    monkeypatch.setenv("SHYLDX_SEED_DEMO", "1")
 
     from api import main, store
 

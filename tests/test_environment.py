@@ -116,5 +116,5 @@ def test_weasyprint_renders_pdf(tmp_path):
     import weasyprint
 
     pdf = tmp_path / "smoke.pdf"
-    weasyprint.HTML(string="<h1>VaultScope</h1>").write_pdf(str(pdf))
+    weasyprint.HTML(string="<h1>ShyldX</h1>").write_pdf(str(pdf))
     assert pdf.read_bytes().startswith(b"%PDF")

@@ -10,7 +10,7 @@ from itertools import product
 
 from testbed.matrix import CIPHER_SUITES, DH_GROUPS, IP_VERSIONS, MODES, CipherSuite
 
-PSK = "vaultscope-testbed-psk"
+PSK = "shyldx-testbed-psk"
 
 
 @dataclass(frozen=True)
@@ -71,7 +71,7 @@ def render_swanctl(
     prefix = "128" if config.ip_version == "IPv6" else "32"
     esp = config.suite.esp_proposal + (f"-{config.dh_keyword}" if config.pfs else "")
     return f"""connections {{
-    vaultscope {{
+    shyldx {{
         version = 2
         local_addrs = {local_ip}
         remote_addrs = {remote_ip}
@@ -96,7 +96,7 @@ def render_swanctl(
     }}
 }}
 secrets {{
-    ike-vaultscope {{
+    ike-shyldx {{
         id-1 = {local_id}
         id-2 = {remote_id}
         secret = "{PSK}"

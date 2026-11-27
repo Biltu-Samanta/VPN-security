@@ -78,7 +78,7 @@ def test_non_capture_upload_is_rejected(client):
 
 
 def test_oversize_upload_is_rejected(client, test_pcap, monkeypatch, tmp_path):
-    monkeypatch.setenv("VAULTSCOPE_MAX_UPLOAD_MB", "0.0001")  # ~100 bytes
+    monkeypatch.setenv("SHYLDX_MAX_UPLOAD_MB", "0.0001")  # ~100 bytes
     assert _upload(client, test_pcap).status_code == 413
     assert list((tmp_path / "captures").glob("*")) == []
 
@@ -112,7 +112,7 @@ def test_legacy_database_is_migrated_on_start(tmp_path, monkeypatch):
     )
     conn.commit()
     conn.close()
-    monkeypatch.setenv("VAULTSCOPE_DB", str(db))
+    monkeypatch.setenv("SHYLDX_DB", str(db))
 
     from api import store
 
@@ -132,26 +132,23 @@ def test_only_configured_origins_may_call_from_a_browser(client):
 
 
 def test_deleting_evidence_needs_the_operator_token_when_one_is_set(client, ingested, monkeypatch):
-    monkeypatch.setenv("VAULTSCOPE_API_TOKEN", "s3cret")
+    monkeypatch.setenv("SHYLDX_API_TOKEN", "s3cret")
     assert client.delete(f"/jobs/{ingested}").status_code == 401
-    assert (
-        client.delete(f"/jobs/{ingested}", headers={"X-VaultScope-Token": "nope"}).status_code
-        == 401
-    )
-    ok = client.delete(f"/jobs/{ingested}", headers={"X-VaultScope-Token": "s3cret"})
+    assert client.delete(f"/jobs/{ingested}", headers={"X-ShyldX-Token": "nope"}).status_code == 401
+    ok = client.delete(f"/jobs/{ingested}", headers={"X-ShyldX-Token": "s3cret"})
     assert ok.status_code == 204
 
 
 def test_uploads_stay_open_when_a_token_is_set(client, test_pcap, monkeypatch):
-    monkeypatch.setenv("VAULTSCOPE_API_TOKEN", "s3cret")
+    monkeypatch.setenv("SHYLDX_API_TOKEN", "s3cret")
     assert _upload(client, test_pcap).status_code == 200
 
 
 def test_interface_capture_needs_the_token_and_can_be_disabled(client, monkeypatch):
     body = {"source": "interface", "interface": "no-such-nic0"}
-    monkeypatch.setenv("VAULTSCOPE_API_TOKEN", "s3cret")
+    monkeypatch.setenv("SHYLDX_API_TOKEN", "s3cret")
     assert client.post("/live/start", json=body).status_code == 401
-    monkeypatch.setenv("VAULTSCOPE_INTERFACE_CAPTURE", "0")
+    monkeypatch.setenv("SHYLDX_INTERFACE_CAPTURE", "0")
     assert client.post("/live/start", json=body).status_code == 403
     assert client.get("/health").json()["live"]["interface_capture"] is False
 

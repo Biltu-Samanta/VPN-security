@@ -1,4 +1,4 @@
-"""IANA IKEv2 registry lookups and canonicalisation to VaultScope spec strings.
+"""IANA IKEv2 registry lookups and canonicalisation to ShyldX spec strings.
 
 Sources:
   * RFC 7296 sections 3.1, 3.3.2

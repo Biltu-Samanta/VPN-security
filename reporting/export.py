@@ -14,7 +14,7 @@ from pathlib import Path
 from core.models import AnomalyEvent, VPNSession
 
 CEF_VERSION = 0
-CEF_VENDOR = "VaultScope"
+CEF_VENDOR = "ShyldX"
 CEF_PRODUCT = "IPsec Analyzer"
 CEF_DEVICE_VERSION = "1.0"
 

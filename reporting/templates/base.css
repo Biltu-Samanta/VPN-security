@@ -1,11 +1,11 @@
-/* Shared print styling for VaultScope reports (WeasyPrint).
+/* Shared print styling for ShyldX reports (WeasyPrint).
    Deliberately restrained: this goes to a DG/CISO, not a marketing deck. */
 
 @page {
   size: A4;
   margin: 15mm 16mm 16mm 16mm;
   @bottom-center {
-    content: "VaultScope · IPsec VPN Security Assessment · page " counter(page) " of " counter(pages);
+    content: "ShyldX · IPsec VPN Security Assessment · page " counter(page) " of " counter(pages);
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: 8pt;
     color: #8a8f98;

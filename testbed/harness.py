@@ -16,7 +16,7 @@ from pathlib import Path
 
 from testbed.config_generator import TunnelConfig, render_swanctl
 
-IMAGE = "vaultscope-testbed"
+IMAGE = "shyldx-testbed"
 TESTBED_DIR = Path(__file__).resolve().parent
 
 
@@ -183,7 +183,7 @@ def peer_pair(config: TunnelConfig, index: int) -> Iterator[PeerPair]:
                     ip,
                     "--privileged",
                     "-v",
-                    f"{workdir / conf}:/etc/swanctl/conf.d/vaultscope.conf",
+                    f"{workdir / conf}:/etc/swanctl/conf.d/shyldx.conf",
                     IMAGE,
                     "sleep",
                     "infinity",

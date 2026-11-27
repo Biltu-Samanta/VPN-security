@@ -11,7 +11,7 @@ def _save(job_id: str, score: int = 100) -> None:
 
 
 def test_chain_links_and_verifies(tmp_path, monkeypatch):
-    monkeypatch.setenv("VAULTSCOPE_DB", str(tmp_path / "a.sqlite"))
+    monkeypatch.setenv("SHYLDX_DB", str(tmp_path / "a.sqlite"))
     store.reset()
     _save("j1")
     _save("j2")
@@ -23,7 +23,7 @@ def test_chain_links_and_verifies(tmp_path, monkeypatch):
 
 
 def test_edited_result_is_detected(tmp_path, monkeypatch):
-    monkeypatch.setenv("VAULTSCOPE_DB", str(tmp_path / "a.sqlite"))
+    monkeypatch.setenv("SHYLDX_DB", str(tmp_path / "a.sqlite"))
     store.reset()
     _save("j1", score=20)
     with store.connect() as conn:
@@ -34,7 +34,7 @@ def test_edited_result_is_detected(tmp_path, monkeypatch):
 
 
 def test_rewritten_history_breaks_the_chain(tmp_path, monkeypatch):
-    monkeypatch.setenv("VAULTSCOPE_DB", str(tmp_path / "a.sqlite"))
+    monkeypatch.setenv("SHYLDX_DB", str(tmp_path / "a.sqlite"))
     store.reset()
     _save("j1")
     _save("j2")

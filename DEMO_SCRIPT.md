@@ -1,4 +1,4 @@
-# VaultScope — recorded demo script
+# ShyldX — recorded demo script
 
 **Total ≈ 4:15.** About 1:20 on the diagrams, 2:55 in the product.
 
@@ -18,7 +18,7 @@ Spoken lines are quoted. Actions in brackets. Timings are cumulative.
 > "Every organisation runs IPsec VPNs. Almost nobody knows what cipher they
 > actually negotiated.
 >
-> VaultScope takes a packet capture and tells you exactly what your VPNs are
+> ShyldX takes a packet capture and tells you exactly what your VPNs are
 > doing — passive, no agents, no keys, nothing on the gateways."
 
 ---
@@ -165,7 +165,7 @@ attack-indicator panel expanded.]
 >
 > Passive capture, to full IKE decode, to machine learning on encrypted traffic,
 > to CVE-linked scoring, to a vendor-specific fix — and the labeled dataset
-> underneath it is ours. That's VaultScope."
+> underneath it is ours. That's ShyldX."
 
 ---
 

@@ -9,13 +9,13 @@ Blockchain & Cybersecurity (as listed on the problem statement).
 ## Idea Title (max 100)
 
 ```
-VaultScope: AI-Powered IPsec VPN Protocol Analyzer and Security Assessment Framework
+ShyldX: AI-Powered IPsec VPN Protocol Analyzer and Security Assessment Framework
 ```
 
 ## Abstract / Summary (max 10,000)
 
 ```
-VaultScope turns a raw IPsec capture into an interpretable security verdict, with no manual packet inspection. It treats two different questions as two different problems.
+ShyldX turns a raw IPsec capture into an interpretable security verdict, with no manual packet inspection. It treats two different questions as two different problems.
 
 1) What cryptography is this tunnel using? This is not machine learning. IKE negotiates in cleartext, so a from-scratch RFC 7296 / RFC 2408 byte-level decoder reads IKE version, cipher, integrity, PRF, Diffie-Hellman group, SA lifetime and vendor fingerprint directly from the capture. ML is reserved for ambiguous or truncated handshakes.
 
@@ -35,13 +35,13 @@ The training data is a deliverable of its own: 300 labeled captures from real st
 
 IPsec protects enterprise, government, military and cloud links, but its security depends on choices that are easy to get wrong: cipher, integrity algorithm, DH group, authentication, PFS, SA lifetime, anti-replay, and tunnel vs transport mode. Wireshark gives packet-level visibility but needs an expert to interpret it. NTRO's problem is to let an analyst understand the security posture of an IPsec deployment from a capture or live stream without reading packets.
 
-The statement hides two problems of very different difficulty, and VaultScope keeps them separate:
+The statement hides two problems of very different difficulty, and ShyldX keeps them separate:
 - Identifying the protocol and crypto is mostly deterministic, because IKE declares its proposal in cleartext. It needs a correct parser, not a model.
 - Predicting the traffic type inside ESP is a real ML problem, because the payload is encrypted and only metadata (sizes, timing, direction, bursts) leaks.
 
 2. PROPOSED SOLUTION
 
-VaultScope is a staged pipeline:
+ShyldX is a staged pipeline:
 Capture/PCAP -> ingestion -> IKE parser -> flow features -> classifiers + rule engine (parallel) -> scoring and reports -> dashboard.
 
 Stage 0, testbed: real strongSwan peers in Docker Compose over the configuration matrix from the brief (tunnel/transport, AES-128, AES-256, AES-GCM, AES-CBC+HMAC, 3DES/DES for weak-crypto coverage, MODP1024/MODP2048/ECP256, PFS on/off, IPv4/IPv6), with six traffic generators riding each tunnel (sipp/RTP VoIP, ffmpeg video, curl web, swaks SMTP email, ICMP, and a bursty chat generator that stands in for a messaging client). Each capture is stored with a ground-truth JSON label.
@@ -95,7 +95,7 @@ Risks and mitigations:
 
 8. IMPACT AND BENEFITS
 
-Analysts get a scored, referenced verdict on an IPsec deployment in seconds instead of reading packets. Auditors get a finding list mapped to national and international baselines with vendor-specific fixes. The dataset and testbed let others reproduce and extend the work. Current workflow: capture, inspect in Wireshark, work out the configuration, judge the cryptography, check compliance, write a report. VaultScope workflow: upload or capture, automated identification and assessment, risk score and threat matrix, generated reports.
+Analysts get a scored, referenced verdict on an IPsec deployment in seconds instead of reading packets. Auditors get a finding list mapped to national and international baselines with vendor-specific fixes. The dataset and testbed let others reproduce and extend the work. Current workflow: capture, inspect in Wireshark, work out the configuration, judge the cryptography, check compliance, write a report. ShyldX workflow: upload or capture, automated identification and assessment, risk score and threat matrix, generated reports.
 
 9. REFERENCES AND STANDARDS
 
