@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "../components/AppShell";
 import { JobProvider } from "../lib/jobs";
+import { PageTransition } from "../components/animate-ui/components/page-transition";
 
 function NotFoundComponent() {
   return (
@@ -101,6 +102,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap",
       },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Bungee&family=Federant&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&display=swap",
+      },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
     ],
   }),
@@ -132,7 +137,9 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <JobProvider>
         <AppShell>
-          <Outlet />
+          <PageTransition effect="slide">
+            <Outlet />
+          </PageTransition>
         </AppShell>
       </JobProvider>
     </QueryClientProvider>

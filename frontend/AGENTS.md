@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## ShyldX console
+- The app opens straight on the console: / is a redirect to /analyse, there is no landing page, and every console page renders inside AppShell. Why: the user removed the landing page, and root URLs must keep working.
 - UI ported from the Biltu-Samanta/VPN-security Next.js frontend: feature logic lives in src/lib (api, jobs, sessions…), page bodies in src/views, thin TanStack route files in src/routes. Why: keeps backend contracts identical to the original repo.
 - Backend URL comes from VITE_API_BASE (.env sets the hosted backend; unset falls back to http://127.0.0.1:8001 for a local uvicorn); all calls go browser → FastAPI directly, so every console origin must be listed in the backend's SHYLDX_CORS_ORIGINS. Why: the backend is the user's own Python service.
 - Page navigation from views uses useAppRouter (src/lib/nav.ts) so Next-style push(href) with query strings keeps working.
@@ -43,3 +44,5 @@ use the editor.
 - Uiverse square loader (slimy-tiger-93) lives in src/components/LoaderSquares.tsx with its stylesheet scoped under .shyldx-loader, sized in em via font-size and coloured with currentColor; it only marks pending work and never changes request logic. Why: keep the animation isolated and reusable without touching API contracts.
 - Skeleton loading screens live in src/components/Skeleton.tsx and copy the layout of the content they stand in for; their shimmer is declared in src/styles.css inside @layer utilities. Why: a loading state must not shift the page when data lands, and an unlayered rule would beat a skeleton's own rounded-* utilities.
 - Uiverse fuzzy-owl-53 button lives in src/components/FuzzyButton.tsx (FuzzyButton/FuzzyLink), coloured with ink and brand tokens; used for Reports actions. Why: presentation-only, export logic unchanged.
+- Animate UI PageTransition wraps only the routed Outlet inside AppShell, with router view transitions enabled and sidebar links tagged nav-forward/nav-back; reduced motion uses fade. Why: animate page content without moving persistent navigation or changing backend contracts.
+- Remediation snippets use the shared CodeBlock with Animate UI writing/copy primitives and existing ink tokens; copy and download always use the original full text. Why: keep animated presentation separate from packet evidence and API contracts.

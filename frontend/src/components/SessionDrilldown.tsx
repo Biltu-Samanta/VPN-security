@@ -1,5 +1,6 @@
 
 import { AnomalyList } from "@/components/AnomalyList";
+import { CodeBlock } from "@/components/CodeBlock";
 import { SEVERITY_COLOR } from "@/lib/severity";
 import type { AnomalyEvent, VPNSession } from "@/lib/types";
 
@@ -194,12 +195,12 @@ export function SessionDrilldown({
                   </p>
                 )}
                 {finding.remediation && (
-                  <pre
-                    data-testid="config-diff"
-                    className="mono mt-2 overflow-x-auto rounded-lg bg-ink-canvas p-3 text-[length:var(--text-caption)] leading-relaxed text-ink-label"
-                  >
-                    {finding.remediation}
-                  </pre>
+                  <CodeBlock
+                    className="mt-2"
+                    code={finding.remediation}
+                    title={`${finding.rule_id} · Remediation`}
+                    filename={`${finding.rule_id.replace(/[^a-zA-Z0-9_-]/g, "_")}-remediation.txt`}
+                  />
                 )}
               </li>
             ))}

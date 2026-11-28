@@ -12,3 +12,9 @@
 - [x] Transparent glass effect on the capture drop box
 - [x] Uiverse square loader while a capture is being analysed
 - [x] Skeleton loading screens for the sessions list, overview dashboard, endpoints canvas and live stream
+- [x] Add a reference-inspired landing page at / with a continuously rotating dotted Earth; move Analyse to /analyse
+- [x] Remove the landing page; / redirects straight to /analyse
+- [x] Add directional Animate UI slide transitions between console pages with reduced-motion fade
+- [x] Port the uploaded Animate UI sidebar into the side nav: animated collapse, hover highlight, tooltips when closed, keeping the 7 sections and persisted open/closed state
+- [x] Apply the uploaded animated code block to remediation snippets; copy, download, wrapping, and mobile layout verified with sample text
+- [ ] Verify remediation code blocks with a real capture — blocked by the capture service returning Failed to fetch

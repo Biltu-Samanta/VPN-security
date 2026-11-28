@@ -1,16 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
-import CapturePage from "@/views/capture";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "ShyldX — IPsec VPN Security Analyzer" },
-      { name: "description", content: "Upload an IPsec capture to reconstruct IKE handshakes, score cryptography and flag attacks." },
-      { property: "og:title", content: "ShyldX — IPsec VPN Security Analyzer" },
-      { property: "og:description", content: "Upload an IPsec capture to reconstruct IKE handshakes, score cryptography and flag attacks." },
+      { title: "ShyldX — Know your VPN. Prove its security." },
+      { name: "description", content: "ShyldX turns IPsec captures into clear security evidence, from IKE handshakes and attack patterns to encrypted ESP traffic assessment." },
+      { property: "og:title", content: "ShyldX — Know your VPN. Prove its security." },
+      { property: "og:description", content: "ShyldX turns IPsec captures into clear security evidence, from IKE handshakes and attack patterns to encrypted ESP traffic assessment." },
     ],
   }),
-  component: CapturePage,
+  beforeLoad: () => {
+    throw redirect({ to: "/analyse" });
+  },
 });

@@ -68,8 +68,10 @@
   --color-glass-tint: var(--glass-tint);
   --color-glass-edge: var(--glass-edge);
 
-  --font-sans: "Geist", -apple-system, system-ui, sans-serif;
-  --font-display: "Geist", -apple-system, system-ui, sans-serif;
+  --font-sans: "Josefin Sans", "Geist", -apple-system, system-ui, sans-serif;
+  /* Bungee carries page headings; Federant stays on the sidebar brand. Both are display-only faces. */
+  --font-display: "Bungee", "Federant", "Geist", -apple-system, system-ui, sans-serif;
+  --font-brand: "Federant", "Geist", -apple-system, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
@@ -207,6 +209,8 @@
   h1, h2, h3 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+    /* Bungee and Federant ship one weight, so never fake-bold them. */
+    font-synthesis-weight: none;
   }
 }
 
@@ -221,8 +225,9 @@
   font-variant-ligatures: none;
 }
 
-/* Overview charts keep a black instrument-panel surface in either theme. */
-.chart-panel {
+/* Charts and code blocks keep readable black surfaces in either theme. */
+.chart-panel,
+.ink-panel {
   --label-secondary: var(--ink-label);
   --label-tertiary: var(--ink-label-dim);
   --surface: var(--ink-canvas);

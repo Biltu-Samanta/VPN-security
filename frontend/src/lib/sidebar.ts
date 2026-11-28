@@ -4,15 +4,18 @@ const KEY = "shyldx.sidebar";
 
 /** Sidebar open/closed, stored per browser. Starts open until the user closes it. */
 export function useSidebar() {
-  const [open, setOpen] = useState(true);
+  const [open, setOpenState] = useState(true);
+
   useEffect(() => {
-    setOpen(localStorage.getItem(KEY) !== "closed");
+    setOpenState(localStorage.getItem(KEY) !== "closed");
   }, []);
-  const toggle = () =>
-    setOpen((o) => {
-      const next = !o;
-      localStorage.setItem(KEY, next ? "open" : "closed");
-      return next;
-    });
-  return { open, toggle };
+
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    localStorage.setItem(KEY, next ? "open" : "closed");
+  };
+
+  const toggle = () => setOpen(!open);
+
+  return { open, setOpen, toggle };
 }
